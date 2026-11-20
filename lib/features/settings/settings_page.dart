@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_version.dart';
 import '../../data/subscription_service.dart';
+import '../../dev_flags.dart';
 import '../diagnostics/developer_tools_page.dart';
 import '../onboarding/onboarding_replay.dart';
 import '../paywall/paywall_sheet.dart';
@@ -28,8 +29,11 @@ class _SettingsPageState extends State<SettingsPage> {
   int _versionTaps = 0;
   DateTime? _lastVersionTap;
 
-  /// 连点版本号 7 下进开发者工具（普通用户不会去点这个）
+  /// 连点版本号 7 下进开发者工具。
+  /// 只有带 --dart-define=DEV_TOOLS=true 打的测试包才有这个反应；
+  /// 正式包这个入口等于不存在（连点也不会跳转）。
   void _onVersionTap() {
+    if (!kDevTools) return;
     final now = DateTime.now();
     final last = _lastVersionTap;
     if (last != null && now.difference(last) > const Duration(milliseconds: 1200)) {

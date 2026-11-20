@@ -12,7 +12,11 @@ import 'package:flutter/material.dart';
 import '../../data/iap_service.dart';
 
 class PaywallSheet extends StatefulWidget {
-  const PaywallSheet({super.key});
+  const PaywallSheet({super.key, this.title, this.subtitle});
+
+  /// 试用结束 / 额度用尽时，由 [ensureAiAccess] 传入不同标题与说明
+  final String? title;
+  final String? subtitle;
 
   @override
   State<PaywallSheet> createState() => _PaywallSheetState();
@@ -104,9 +108,10 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'Free for 3 days',
-                style: TextStyle(
+              Text(
+                widget.title ?? 'Free for 3 days',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
                   fontSize: 28,
                   height: 1.12,
                   fontWeight: FontWeight.w800,
@@ -115,10 +120,11 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Then unlimited — every recording, every summary, every answer.',
+              Text(
+                widget.subtitle ??
+                    'Then unlimited — every recording, every summary, every answer.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Color(0xFF807A6E)),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF807A6E)),
               ),
               const SizedBox(height: 18),
               _plan(PlanId.annual),

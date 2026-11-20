@@ -46,5 +46,16 @@ git tag -a $tag -m "$tag build $BuildNumber"
 
 git archive --format=zip -o $zip HEAD
 
+# Push to GitHub private repo when a remote is configured.
+# Repo: https://github.com/<user>/voicebrain (Private)
+$remotes = git remote
+if ($remotes -match 'origin') {
+  git push origin main 2>&1 | Out-Host
+  git push origin $tag 2>&1 | Out-Host
+  Write-Output "pushed=origin"
+} else {
+  Write-Output "pushed=none (no origin remote yet)"
+}
+
 Write-Output "tag=$tag"
 Write-Output "archive=$zip"

@@ -11,7 +11,7 @@ import '../../ai/ai_qa_service.dart';
 import '../../data/app_database.dart';
 import '../../data/subscription_service.dart';
 import '../detail/recording_detail_page.dart';
-import '../paywall/paywall_sheet.dart';
+import '../paywall/ai_gate.dart';
 import 'qa_history_page.dart';
 
 /// Ask AI 的金色（和 App 图标上的双星同一个黄）
@@ -116,31 +116,16 @@ class _AiBrainPageState extends State<AiBrainPage> {
     final q = _cleanQuestion(_inputCtrl.text);
     if (q.isEmpty || _jobs.busy) return;
 
-    final check = await SubscriptionService.instance.checkAsk();
-    if (!check.ok) {
-      if (!mounted) return;
-      if (check.message.contains('Subscription required')) {
-        _showPaywall();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(check.message)),
-        );
-      }
-      return;
-    }
+    // 试用结束 / 额度用尽：直接弹付费页，不提问、不提示
+    final ok = await ensureAiAccess(context);
+    if (!mounted) return;
+    if (!ok) return;
 
     // 交给单例跑：用户关页/返回都不会中断
     await _jobs.run(q);
   }
 
-  void _showPaywall() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const PaywallSheet(),
-    );
-  }
+  void _showPaywall() => showPaywallSheet(context);
 
   /// 点出处 → 跳到那条录音，并尽量定位到原句（第 13 条）
   Future<void> _openSource(AnswerSource src) async {

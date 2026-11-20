@@ -16,7 +16,6 @@ import 'package:flutter/material.dart';
 
 import '../../app_version.dart';
 import '../../data/recording.dart';
-import '../../data/subscription_service.dart';
 import '../../state/recording_list_model.dart';
 import '../ai/ai_brain_page.dart';
 import '../detail/recording_detail_page.dart';
@@ -24,7 +23,7 @@ import '../detail/tag_manage_sheet.dart';
 import '../detail/tag_sheet.dart';
 import '../diary/diary_page.dart';
 import '../onboarding/mic_badge.dart';
-import '../paywall/paywall_sheet.dart';
+import '../paywall/ai_gate.dart';
 import '../recorder/recording_page.dart';
 import '../settings/settings_page.dart';
 import '../todo/todo_page.dart';
@@ -186,27 +185,15 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _openAsk({String? question}) async {
-    // 免费用户点 AI：先弹付费墙（进不去）
-    final canUse = await _canUseAi();
+    // 试用结束 / 额度用尽：直接弹付费页，不再进 AI 页
+    final ok = await ensureAiAccess(context);
     if (!mounted) return;
-    if (!canUse) {
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => const PaywallSheet(),
-      );
-      return;
-    }
+    if (!ok) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => AiBrainPage(initialQuestion: question),
       ),
     );
-  }
-
-  Future<bool> _canUseAi() async {
-    return SubscriptionService.instance.canUseAi();
   }
 
   /// 第 33 条：卡片右滑或点最右边的删除按钮 → 删这条录音。

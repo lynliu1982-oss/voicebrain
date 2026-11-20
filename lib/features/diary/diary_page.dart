@@ -8,6 +8,8 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../data/diary_repository.dart';
+import '../../data/subscription_service.dart';
+import '../paywall/ai_gate.dart';
 import 'diary_edit_page.dart';
 import 'diary_service.dart';
 
@@ -71,9 +73,18 @@ class _DiaryPageState extends State<DiaryPage> {
   Future<void> _write(DateTime day) async {
     final key = DiaryService.key(day);
     if (_writingDay != null) return;
+
+    // 日记生成也走同一套额度与订阅闸门
+    final ok = await ensureAiAccess(context);
+    if (!mounted) return;
+    if (!ok) return;
+
     setState(() => _writingDay = key);
 
     final result = await DiaryService.write(day);
+    if (result == DiaryWriteResult.written) {
+      await SubscriptionService.instance.consumeSummary();
+    }
     if (!mounted) return;
     setState(() => _writingDay = null);
     await _load();

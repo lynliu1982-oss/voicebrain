@@ -17,7 +17,7 @@ import '../../data/subscription_service.dart';
 import '../../data/todo_repository.dart';
 import '../export/export_service.dart';
 import '../export/export_sheet.dart';
-import '../paywall/paywall_sheet.dart';
+import '../paywall/ai_gate.dart';
 import '../todo/todo_page.dart';
 import 'audio_player_bar.dart';
 import 'tag_sheet.dart';
@@ -763,20 +763,10 @@ class _SummarySectionState extends State<_SummarySection> {
   }
 
   Future<void> _generate() async {
-    final svc = SubscriptionService.instance;
-
-    final check = await svc.checkSummary();
-    if (!check.ok) {
-      if (!mounted) return;
-      if (check.message.contains('Subscription required')) {
-        _openPaywall();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(check.message)),
-        );
-      }
-      return;
-    }
+    // 试用结束 / 额度用尽：直接弹付费页（额度由后台任务在成功时扣）
+    final ok = await ensureAiAccess(context);
+    if (!mounted) return;
+    if (!ok) return;
 
     final id = widget.recording.id;
     if (id == null) return;
@@ -789,14 +779,7 @@ class _SummarySectionState extends State<_SummarySection> {
     await _jobs.start(widget.recording);
   }
 
-  void _openPaywall() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const PaywallSheet(),
-    );
-  }
+  void _openPaywall() => showPaywallSheet(context);
 
   /// 把勾选的待办写进待办页
   Future<void> _addSelectedTodos() async {

@@ -6,16 +6,19 @@ library;
 
 class AppVersion {
   /// 构建编号，每打一次包加 1
-  static const build = 70;
+  static const build = 73;
 
   /// 打包日期
-  static const date = '2026-11-20';
+  static const date = '2026-11-21';
 
   /// 界面显示的完整版本号
   static const label = 'v$build ($date)';
 
   /// 这个版本改了什么（设置页里显示给你看）
   static const notes = [
+    'v73 付费墙节奏：已付费用户永远不再弹（冷启动、从后台切回来都不弹）；未付费用户每次冷启动弹一次，从后台切回前台也重新弹一次，会盖在最上层',
+    'v72 试用到期 / 本周额度用尽：点任何 AI 功能（Ask AI、AI Key Points、AI write diary）直接弹付费页，不再用底部小提示敷衍；日记生成也计入每周 50 次额度',
+    'v71 测试功能改成编译开关：正式包不带 --dart-define=DEV_TOOLS=true 时，连点版本号也进不去 Developer tools；你自己的测试包加这个开关即可继续用',
     'v70 待办页：点任意待办卡片可改标题 / 时间 / 地点（编辑弹层预填原值，时间可清空）',
     'v69 调试口隐藏：设置页不再显示 AI pipeline test / LLM call history，改成连续点版本号 7 下进入 Developer tools',
     'v68 首页左上角 Logo 去掉方底背景，只留麦克风 + 金色双星（透明底）',
