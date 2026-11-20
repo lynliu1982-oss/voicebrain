@@ -48,6 +48,9 @@ class SubscriptionService {
   static const _kAiUsed = 'ai_used';
   static const _kQuotaWeek = 'quota_week';
 
+  /// 测试用：把每周上限从 100 改成任意数字（只在开发者工具里挂入口）
+  static const _kAiLimit = 'ai_limit_override';
+
   SharedPreferences? _prefs;
 
   Future<SharedPreferences> get _p async =>
@@ -132,6 +135,25 @@ class SubscriptionService {
     return '${next.month}/${next.day}';
   }
 
+  /// 本周上限。默认 [AiConfig.aiWeeklyLimit]；
+  /// 开发者工具可以临时覆盖成任意数字用来测额度。
+  Future<int> weeklyLimit() async {
+    final p = await _p;
+    final v = p.getInt(_kAiLimit);
+    if (v != null && v > 0) return v;
+    return AiConfig.aiWeeklyLimit;
+  }
+
+  /// 设置测试用的上限；传 null 表示恢复默认 100
+  Future<void> setWeeklyLimit(int? v) async {
+    final p = await _p;
+    if (v == null || v <= 0) {
+      await p.remove(_kAiLimit);
+    } else {
+      await p.setInt(_kAiLimit, v);
+    }
+  }
+
   /// AI 每周还剩多少次（问答和要点归纳共用）
   Future<int> aiRemaining() async {
     await _resetIfNewWeek();
@@ -139,10 +161,10 @@ class SubscriptionService {
     if (s == PlanStatus.free) return 0;
 
     final p = await _p;
+    final limit = await weeklyLimit();
     final used = p.getInt(_kAiUsed) ?? 0;
     // 试用期给和付费一样的额度
-    return (AiConfig.aiWeeklyLimit - used)
-        .clamp(0, AiConfig.aiWeeklyLimit);
+    return (limit - used).clamp(0, limit);
   }
 
   /// 问答剩余次数（与要点归纳共用同一个池）
@@ -165,8 +187,9 @@ class SubscriptionService {
     }
     if (await aiRemaining() <= 0) {
       final date = await resetDateLabel();
+      final limit = await weeklyLimit();
       return QuotaCheck.denied(
-        'Weekly AI quota used up (${AiConfig.aiWeeklyLimit}). Resets on $date.',
+        'Weekly AI quota used up ($limit). Resets on $date.',
       );
     }
     return const QuotaCheck.allowed();
@@ -181,6 +204,16 @@ class SubscriptionService {
   Future<void> consumeAsk() => consumeAi();
 
   Future<void> consumeSummary() => consumeAi();
+
+  /// 把本周 AI 额度清零（只在带 DEV_TOOLS 的测试包里挂入口）。
+  ///
+  /// 注意：这个方法本身不判断构建类型，入口在 DeveloperToolsPage，
+  /// 而那个页面只有 kDevTools 的包才进得去（正式包连点版本号也没反应）。
+  Future<void> resetWeeklyQuota() async {
+    final p = await _p;
+    await p.setInt(_kAiUsed, 0);
+    await p.setString(_kQuotaWeek, _weekKey(DateTime.now()));
+  }
 
   /// 内购回调写入：购买 / 恢复成功时置为已订阅
   Future<void> setPro(bool v) async {

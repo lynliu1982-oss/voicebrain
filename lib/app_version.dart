@@ -6,7 +6,7 @@ library;
 
 class AppVersion {
   /// 构建编号，每打一次包加 1
-  static const build = 81;
+  static const build = 83;
 
   /// 打包日期
   static const date = '2026-11-20';
@@ -16,6 +16,8 @@ class AppVersion {
 
   /// 这个版本改了什么（设置页里显示给你看）
   static const notes = [
+    'v83 AI 中转地址换成 18080 端口（161.153.46.53:18080）：旧端口 18081 在国内网络上会被断在最后一跳，手机不挂梯子用不了；新端口实测安卓手机不挂梯子 2.7 秒返回答案。iOS 与安卓共用一个配置文件，改一处两边都生效',
+    'v82 开发者工具里加额度测试：先有「Reset weekly AI quota」一键清零（回到 100 次），后有「Weekly AI quota (test)」输入框可把每周上限改成任意数字（测付费墙/额度用尽用），另有 Reset used 与 Back to 100；都不动录音与订阅状态，入口只在带 DEV_TOOLS 的测试包里出现',
     'v81 默认档位改成 Instant：partial 一到就上屏，不再默认等 500ms 稳定窗口。三档的最终文字和准确率本来完全相同，区别只是上屏早晚，所以默认走最快的那档；设置页 Transcript display 仍可手动切回 Balanced / Steady',
     'v80 实时转写加三档显示：Instant（partial 立刻算定稿）/ Balanced（默认，partial 先显示、稳定 500ms 才确认，期间再变就重新计时）/ Steady（只显示稳住的文字）；final 结果永远立刻确认；整段被改写时回退重算而不是往后追加；设置页新增 Transcript display 可切换（选择只影响界面，不影响录音、存文件与最终文稿）',
     'v79 付费墙顶部品牌字由 second brain 改成 voicebrain（大字标语与首页那句 Voice your second brain 不动）',
