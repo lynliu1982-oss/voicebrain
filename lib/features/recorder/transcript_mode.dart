@@ -12,8 +12,11 @@ enum TranscriptMode {
   /// 即时：收到 partial 立刻确认，屏幕上永远是最新的一版。
   immediate,
 
-  /// 平衡（默认）：partial 立刻显示，保持 500ms 不变才确认；
+  /// 平衡：partial 立刻显示，保持 500ms 不变才确认；
   /// 期间文字继续变化就重新计时；收到 final 立刻确认。
+  ///
+  /// 默认档位已改成 [immediate]：三档的最终文字与准确率完全相同，
+  /// 只是上屏早晚不同，所以默认用最快的。
   balanced,
 
   /// 稳定：优先展示较稳的结果，未确认的文字先不显示。
@@ -52,7 +55,7 @@ extension TranscriptModeX on TranscriptMode {
     for (final m in TranscriptMode.values) {
       if (m.name == raw) return m;
     }
-    return TranscriptMode.balanced;
+    return TranscriptMode.immediate;
   }
 }
 
@@ -63,7 +66,7 @@ class TranscriptModeStore {
   static const _key = 'transcript_mode';
 
   /// 最近一次读到的值。录音开始时直接用，避免每次录音都读一次磁盘。
-  static TranscriptMode current = TranscriptMode.balanced;
+  static TranscriptMode current = TranscriptMode.immediate;
 
   static Future<TranscriptMode> load() async {
     final p = await SharedPreferences.getInstance();

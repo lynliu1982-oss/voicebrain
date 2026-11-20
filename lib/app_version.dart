@@ -6,16 +6,17 @@ library;
 
 class AppVersion {
   /// 构建编号，每打一次包加 1
-  static const build = 80;
+  static const build = 81;
 
   /// 打包日期
-  static const date = '2026-11-21';
+  static const date = '2026-11-20';
 
   /// 界面显示的完整版本号
   static const label = 'v$build ($date)';
 
   /// 这个版本改了什么（设置页里显示给你看）
   static const notes = [
+    'v81 默认档位改成 Instant：partial 一到就上屏，不再默认等 500ms 稳定窗口。三档的最终文字和准确率本来完全相同，区别只是上屏早晚，所以默认走最快的那档；设置页 Transcript display 仍可手动切回 Balanced / Steady',
     'v80 实时转写加三档显示：Instant（partial 立刻算定稿）/ Balanced（默认，partial 先显示、稳定 500ms 才确认，期间再变就重新计时）/ Steady（只显示稳住的文字）；final 结果永远立刻确认；整段被改写时回退重算而不是往后追加；设置页新增 Transcript display 可切换（选择只影响界面，不影响录音、存文件与最终文稿）',
     'v79 付费墙顶部品牌字由 second brain 改成 voicebrain（大字标语与首页那句 Voice your second brain 不动）',
     'v78 付费页补齐合规链接：底部可点开 Privacy Policy 与 Terms of Use（两份文件按苹果对自动续订订阅的要求写成中英可读条款）；原来那行“Manage or cancel in Settings → Apple ID”现在能点，直接跳苹果订阅管理页；Restore purchase 仍是可点的按钮',
