@@ -96,7 +96,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: 4),
                     Text(
                         'This week: $_askLeft AI actions left '
-                        '(key points + Ask AI share 50)',
+                        '(key points + Ask AI + diary share 100)',
                         style:
                             TextStyle(fontSize: 12, color: scheme.outline)),
                   ],

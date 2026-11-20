@@ -11,6 +11,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data/iap_service.dart';
 import 'data/subscription_service.dart';
 import 'features/home/home_page.dart';
 import 'features/onboarding/onboarding_page.dart';
@@ -56,6 +57,8 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   Future<void> _decide() async {
     final prefs = await SharedPreferences.getInstance();
     final done = prefs.getBool(_kDone) ?? false;
+    // 冷启动先问苹果：他到底还有没有有效订阅（问不到就沿用本地记录）
+    await IapService.instance.refreshEntitlement();
     final pro = await _isPro();
     if (!mounted) return;
     setState(() {

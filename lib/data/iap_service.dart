@@ -10,8 +10,10 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'subscription_service.dart';
@@ -38,6 +40,33 @@ class IapService extends ChangeNotifier {
 
   /// 商店是否可用（模拟器 / 未登录商店会是 false）
   bool storeAvailable = false;
+
+  /// 和苹果 StoreKit 2 通话的通道（见 ios/Runner/AppDelegate.swift）
+  static const MethodChannel _storeChannel =
+      MethodChannel('voicebrain/storekit');
+
+  /// 向苹果核实"当前到底有没有有效订阅"。
+  ///
+  /// 返回 true / false = 苹果给了明确答复（已订阅 / 没订阅）；
+  /// 返回 null = 这次问不到（离线、非 iOS、通道异常），调用方沿用本地记录。
+  ///
+  /// 这一步不弹苹果登录框，只读 Transaction.currentEntitlements。
+  Future<bool?> refreshEntitlement() async {
+    if (kIsWeb || !Platform.isIOS) return null;
+    try {
+      final ids =
+          await _storeChannel.invokeListMethod<String>('activeSubscriptions');
+      if (ids == null) return null;
+      final active = ids.any(
+        (id) => PlanId.values.any((p) => p.productId == id),
+      );
+      await SubscriptionService.instance.setPro(active);
+      return active;
+    } catch (e) {
+      debugPrint('Entitlement check failed: $e');
+      return null;
+    }
+  }
 
   /// 首次查询商品是否已完成
   bool loaded = false;
