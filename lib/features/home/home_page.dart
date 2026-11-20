@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_version.dart';
 import '../../data/recording.dart';
+import '../../data/subscription_service.dart';
 import '../../state/recording_list_model.dart';
 import '../ai/ai_brain_page.dart';
 import '../detail/recording_detail_page.dart';
@@ -70,6 +71,9 @@ class _HomePageState extends State<HomePage> {
   Timer? _talkTimer;
   int _talkSeconds = 0;
 
+  /// 右上角是否显示订阅标签（付费用户不显示）
+  bool _isPro = false;
+
   @override
   void initState() {
     super.initState();
@@ -106,6 +110,15 @@ class _HomePageState extends State<HomePage> {
     );
     _model.bootstrap();
     _loadTagDefs();
+    _loadPro();
+  }
+
+  /// 是否已付费：决定右上角订阅标签显不显示（付费用户不显示）
+  Future<void> _loadPro() async {
+    final s = await SubscriptionService.instance.status();
+    if (!mounted) return;
+    if (_isPro == (s == PlanStatus.pro)) return;
+    setState(() => _isPro = s == PlanStatus.pro);
   }
 
   /// 缺陷表里用户明确要求：不要自动无限下拉，底部给一个 More 按钮，
@@ -578,6 +591,37 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
+              // 右上角订阅方案标签：点一下直接弹付费墙（已付费用户不显示）
+              if (!_isPro)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: GestureDetector(
+                    onTap: () async {
+                      showPaywallSheet(context);
+                      // 回来后再看一次订阅状态，买成功就把标签收掉
+                      await Future<void>.delayed(
+                          const Duration(milliseconds: 800));
+                      await _loadPro();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF7EFD8),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFE3C97E)),
+                      ),
+                      child: const Text(
+                        'Subscribe',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF8A6A1F),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 14),

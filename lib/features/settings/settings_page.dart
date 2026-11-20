@@ -9,7 +9,9 @@ import 'package:flutter/material.dart';
 import '../../app_version.dart';
 import '../../data/subscription_service.dart';
 import '../../dev_flags.dart';
+import '../diagnostics/ai_debug_page.dart';
 import '../diagnostics/developer_tools_page.dart';
+import '../diagnostics/llm_log_page.dart';
 import '../onboarding/onboarding_replay.dart';
 import '../paywall/paywall_sheet.dart';
 
@@ -139,8 +141,50 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
 
-          // 调试入口已隐藏：普通用户看不到 AI pipeline test / LLM call history。
-          // 你自己进去的暗门：连续点版本号 7 下（见下方 version 文本）。
+          // 调试功能：只有带 DEV_TOOLS 编译开关的测试包才显示；正式包整块不存在
+          if (kDevTools) ...[
+            const SizedBox(height: 12),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: Icon(Icons.science_outlined, color: scheme.primary),
+                title: const Text('AI pipeline test'),
+                subtitle: const Text(
+                    'Question → keywords → matched notes → prompt → answer'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const AiDebugPage()),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading:
+                    Icon(Icons.receipt_long_outlined, color: scheme.primary),
+                title: const Text('LLM call history'),
+                subtitle: const Text(
+                    'Every model call: prompt, response, time, result'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const LlmLogPage()),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Test build only',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: scheme.outline),
+            ),
+          ],
 
           // 版本号 —— 一眼看出手机上装的是哪一版
           const SizedBox(height: 20),
