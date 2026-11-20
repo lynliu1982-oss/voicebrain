@@ -31,6 +31,8 @@ import 'package:record/record.dart';
 
 import '../../data/audio_store.dart';
 import 'speech_analyzer_transcriber.dart';
+import 'transcript_mode.dart';
+import 'transcript_stabilizer.dart';
 
 /// 录音界面状态。
 enum RecorderState {
@@ -67,10 +69,24 @@ class RecordingController extends ChangeNotifier {
   /// 是否走苹果原生流式引擎（决定用哪套开始/停止逻辑）
   bool _useNative = false;
 
-  /// 当前识别出来的文字（已定稿 + 正在改的最后一句）
-  String _liveFinal = '';
-  String _liveVolatile = '';
-  String get liveText => '$_liveFinal$_liveVolatile';
+  /// 当前识别出来的文字。
+  ///
+  /// 分成两段：`confirmed` = 引擎 final + 已过稳定窗口的 partial；
+  /// `pending` = 还在变、尚未确认的尾巴（稳定档不显示）。
+  /// 具体怎么分由 [TranscriptStabilizer] 按 [TranscriptMode] 决定；
+  /// 这只是**显示层**的处理，落盘文字仍然由引擎的 final 决定。
+  TranscriptView _view = TranscriptView.empty;
+  String get liveConfirmed => _view.confirmed;
+  String get livePending => _view.pending;
+
+  /// 兼容老界面：两段拼起来的完整文字
+  String get liveText => _view.display;
+
+  /// 显示稳定器（每段录音开始时创建）
+  TranscriptStabilizer? _stab;
+
+  /// 本次录音使用的显示模式
+  TranscriptMode get transcriptMode => _stab?.mode ?? TranscriptModeStore.current;
 
   /// 识别出的实时错误（如语言包缺失）
   String? get liveError => _bridge.lastError;
@@ -171,8 +187,7 @@ class RecordingController extends ChangeNotifier {
     _startedAt = now;
     _accumulated = Duration.zero;
     _segmentStart = now;
-    _liveFinal = '';
-    _liveVolatile = '';
+    await _prepareStabilizer();
     _setState(RecorderState.recording);
     _startTicker();
 
@@ -180,6 +195,43 @@ class RecordingController extends ChangeNotifier {
     unawaited(_upgradeToNative(path, name, now));
 
     return true;
+  }
+
+  /// 建/重建显示稳定器。模式从本地设置读，回调直接把两段文字刷到界面。
+  ///
+  /// 注意：这里只处理**显示**。文字最终怎么落盘仍然由引擎的 final 决定，
+  /// 录音、写文件、暂停续录的逻辑一行都没动。
+  Future<void> _prepareStabilizer() async {
+    final mode = await TranscriptModeStore.load();
+    _stab?.dispose();
+    _stab = TranscriptStabilizer(
+      mode: mode,
+      onChange: (v) {
+        _view = v;
+        notifyListeners();
+      },
+    );
+    _view = TranscriptView.empty;
+  }
+
+  /// 订阅原生实时文字流。
+  ///
+  /// [prefix] 是切到原生识别之前已经拿到的文字
+  /// （普通录音阶段没有文字，通常为空）。
+  void _attachTextStream({String prefix = ''}) {
+    _textSub?.cancel();
+    var recvCount = 0;
+    _textSub = _bridge.textStream.listen((t) {
+      recvCount++;
+      if (recvCount <= 3 || recvCount % 20 == 0) {
+        _log('收到实时文字 #$recvCount：已定稿 ${t.finalized.length} 字，'
+            '临时 ${t.volatileText.length} 字');
+      }
+      _stab?.ingest(
+        finalized: '$prefix${t.finalized}',
+        volatile: t.volatileText,
+      );
+    });
   }
 
   /// 尝试切换到苹果原生识别。失败不影响已经开始的录音。
@@ -200,7 +252,7 @@ class RecordingController extends ChangeNotifier {
       _log('识别语言：$locale');
 
       // 停掉普通录音，把麦克风让给原生识别
-      String segmentText = _liveFinal;
+      final segmentText = _view.confirmed;
       await _recorder.stop();
 
       // 关键：苹果识别只是"后台升级"，它失败绝不能连累录音。
@@ -213,17 +265,7 @@ class RecordingController extends ChangeNotifier {
         return;
       }
 
-      _textSub?.cancel();
-      var recvCount = 0;
-      _textSub = _bridge.textStream.listen((t) {
-        recvCount++;
-        if (recvCount <= 3 || recvCount % 20 == 0) {
-          _log('收到实时文字 #$recvCount：已定稿 ${t.finalized.length} 字，临时 ${t.volatileText.length} 字');
-        }
-        _liveFinal = segmentText + t.finalized;
-        _liveVolatile = t.volatileText;
-        notifyListeners();
-      });
+      _attachTextStream(prefix: segmentText);
 
       _useNative = true;
       _fileName = name;
@@ -320,13 +362,8 @@ class RecordingController extends ChangeNotifier {
     try {
       if (_useNative) {
         // 原生引擎继续时文字由原生侧累积，这里直接跟着它显示即可
-        _liveVolatile = '';
         _textSub?.cancel();
-        _textSub = _bridge.textStream.listen((t) {
-          _liveFinal = t.finalized;
-          _liveVolatile = t.volatileText;
-          notifyListeners();
-        });
+        _attachTextStream();
         final locale = await _bridge.pickLocale();
         final path = await AudioStore.instance.fullPath(_fileName!);
         await _bridge.start(path: path, locale: locale, append: true);
@@ -378,10 +415,23 @@ class RecordingController extends ChangeNotifier {
     await _textSub?.cancel();
     _textSub = null;
 
-    _liveFinal = text;
-    _liveVolatile = '';
+    // 收尾：显示切到引擎返回的最终文稿。
+    // 兜底：原生返回空文本（最后一段还没定稿就停了）时，
+    // 用屏幕上已有的文字顶上，避免整段白录。
+    var finalText = text;
+    if (finalText.trim().isEmpty) {
+      final fallback = _view.display.trim();
+      if (fallback.isNotEmpty) {
+        finalText = fallback;
+        _log('原生返回空文稿，沿用屏幕上的文字（${fallback.length} 字）');
+      }
+    }
+
+    _stab?.dispose();
+    _stab = null;
+    _view = TranscriptView(confirmed: finalText, pending: '');
     _setState(RecorderState.finished);
-    return (duration: _accumulated, text: text);
+    return (duration: _accumulated, text: finalText);
   }
 
   // ─────────────────────── 清理 ───────────────────────
@@ -411,8 +461,9 @@ class RecordingController extends ChangeNotifier {
     _startedAt = null;
     _accumulated = Duration.zero;
     _segmentStart = null;
-    _liveFinal = '';
-    _liveVolatile = '';
+    _stab?.reset();
+    _stab = null;
+    _view = TranscriptView.empty;
     _useNative = false;
     notifyListeners();
   }
@@ -446,6 +497,7 @@ class RecordingController extends ChangeNotifier {
   @override
   void dispose() {
     _stopTicker();
+    _stab?.dispose();
     _textSub?.cancel();
     _recorder.dispose();
     _bridge.dispose();

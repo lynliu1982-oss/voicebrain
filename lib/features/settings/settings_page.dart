@@ -14,6 +14,7 @@ import '../diagnostics/developer_tools_page.dart';
 import '../diagnostics/llm_log_page.dart';
 import '../onboarding/onboarding_replay.dart';
 import '../paywall/paywall_sheet.dart';
+import '../recorder/transcript_mode.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -26,6 +27,9 @@ class _SettingsPageState extends State<SettingsPage> {
   String _planLabel = '';
   int _askLeft = 0;
   bool _showQuota = false;
+
+  /// 识别文字显示模式（Instant / Balanced / Steady）
+  TranscriptMode _mode = TranscriptModeStore.current;
 
   /// 版本号暗门：连点计数与最后一次点击时间
   int _versionTaps = 0;
@@ -53,6 +57,13 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _loadPlan();
+    _loadTranscriptMode();
+  }
+
+  Future<void> _loadTranscriptMode() async {
+    final m = await TranscriptModeStore.load();
+    if (!mounted) return;
+    setState(() => _mode = m);
   }
 
   Future<void> _loadPlan() async {
@@ -138,6 +149,62 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 );
               },
+            ),
+          ),
+
+          // 识别文字的显示方式（三档）
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Transcript display',
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'How quickly live text on the recording screen is treated '
+                    'as final. This only changes what you see — recording and '
+                    'saved text are unaffected.',
+                    style: TextStyle(fontSize: 12, color: scheme.outline),
+                  ),
+                  const SizedBox(height: 6),
+                  for (final m in TranscriptMode.values)
+                    // 用 ListTile 而不是 Radio：Radio 的 groupValue/onChanged
+                    // 在新版 Flutter 已废弃，换成 RadioGroup 又依赖 SDK 版本，
+                    // 两端 Flutter 版本不一致时会编译不过。
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(
+                        m.label,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                      subtitle: Text(
+                        m.description,
+                        style:
+                            TextStyle(fontSize: 11.5, color: scheme.outline),
+                      ),
+                      trailing: Icon(
+                        _mode == m
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        size: 20,
+                        color: _mode == m ? scheme.primary : scheme.outline,
+                      ),
+                      onTap: () async {
+                        await TranscriptModeStore.save(m);
+                        if (!mounted) return;
+                        setState(() => _mode = m);
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
 

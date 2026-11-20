@@ -256,7 +256,7 @@ class _PaywallPageState extends State<PaywallPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: const [
               Text(
-                'second brain',
+                'voicebrain',
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontStyle: FontStyle.italic,

@@ -282,7 +282,8 @@ class _RecordingPageState extends State<RecordingPage> {
     final scheme = Theme.of(context).colorScheme;
     final state = _rec.state;
     final started = state != RecorderState.idle;
-    final live = _rec.liveText;
+    final liveConfirmed = _rec.liveConfirmed;
+    final livePending = _rec.livePending;
 
     return PopScope(
       canPop: false,
@@ -358,7 +359,14 @@ class _RecordingPageState extends State<RecordingPage> {
                 ],
                 const SizedBox(height: 14),
                 // ── 实时文字区 ──
-                Expanded(child: _buildLiveText(state, live, scheme)),
+                Expanded(
+                  child: _buildLiveText(
+                    state,
+                    liveConfirmed,
+                    livePending,
+                    scheme,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 _buildControls(state),
                 const SizedBox(height: 20),
@@ -370,7 +378,13 @@ class _RecordingPageState extends State<RecordingPage> {
     );
   }
 
-  Widget _buildLiveText(RecorderState state, String live, ColorScheme scheme) {
+  Widget _buildLiveText(
+    RecorderState state,
+    String confirmed,
+    String pending,
+    ColorScheme scheme,
+  ) {
+    final all = '$confirmed$pending';
     if (state == RecorderState.idle) {
       return Center(
         child: Text(
@@ -381,7 +395,7 @@ class _RecordingPageState extends State<RecordingPage> {
       );
     }
 
-    if (live.trim().isEmpty) {
+    if (all.trim().isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -422,8 +436,24 @@ class _RecordingPageState extends State<RecordingPage> {
       ),
       child: SingleChildScrollView(
         controller: _textScroll,
-        child: Text(
-          live,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              // 已定稿 / 已确认的文字：正常颜色
+              TextSpan(
+                text: confirmed,
+                style: TextStyle(color: scheme.onSurface),
+              ),
+              // 还没确认的尾巴：淡一点，让用户知道这段还可能被改写
+              if (pending.isNotEmpty)
+                TextSpan(
+                  text: pending,
+                  style: TextStyle(
+                    color: scheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                ),
+            ],
+          ),
           style: TextStyle(
             fontSize: 15,
             height: 1.6,

@@ -6,7 +6,7 @@ library;
 
 class AppVersion {
   /// 构建编号，每打一次包加 1
-  static const build = 78;
+  static const build = 80;
 
   /// 打包日期
   static const date = '2026-11-21';
@@ -16,6 +16,8 @@ class AppVersion {
 
   /// 这个版本改了什么（设置页里显示给你看）
   static const notes = [
+    'v80 实时转写加三档显示：Instant（partial 立刻算定稿）/ Balanced（默认，partial 先显示、稳定 500ms 才确认，期间再变就重新计时）/ Steady（只显示稳住的文字）；final 结果永远立刻确认；整段被改写时回退重算而不是往后追加；设置页新增 Transcript display 可切换（选择只影响界面，不影响录音、存文件与最终文稿）',
+    'v79 付费墙顶部品牌字由 second brain 改成 voicebrain（大字标语与首页那句 Voice your second brain 不动）',
     'v78 付费页补齐合规链接：底部可点开 Privacy Policy 与 Terms of Use（两份文件按苹果对自动续订订阅的要求写成中英可读条款）；原来那行“Manage or cancel in Settings → Apple ID”现在能点，直接跳苹果订阅管理页；Restore purchase 仍是可点的按钮',
     'v77 付费页去掉“Then unlimited”这种不限量说法：改成“之后每次问答、要点、日记都能用，每周 100 次；录音与转写不限次数”',
     'v76 调试功能回到设置页：带 DEV_TOOLS 编译开关的测试包，设置页直接显示 AI pipeline test 与 LLM call history；正式包整块不出现（连点版本号 7 下的暗门也保留）',
