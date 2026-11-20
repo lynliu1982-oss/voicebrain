@@ -6,7 +6,7 @@ library;
 
 class AppVersion {
   /// 构建编号，每打一次包加 1
-  static const build = 76;
+  static const build = 78;
 
   /// 打包日期
   static const date = '2026-11-21';
@@ -16,6 +16,8 @@ class AppVersion {
 
   /// 这个版本改了什么（设置页里显示给你看）
   static const notes = [
+    'v78 付费页补齐合规链接：底部可点开 Privacy Policy 与 Terms of Use（两份文件按苹果对自动续订订阅的要求写成中英可读条款）；原来那行“Manage or cancel in Settings → Apple ID”现在能点，直接跳苹果订阅管理页；Restore purchase 仍是可点的按钮',
+    'v77 付费页去掉“Then unlimited”这种不限量说法：改成“之后每次问答、要点、日记都能用，每周 100 次；录音与转写不限次数”',
     'v76 调试功能回到设置页：带 DEV_TOOLS 编译开关的测试包，设置页直接显示 AI pipeline test 与 LLM call history；正式包整块不出现（连点版本号 7 下的暗门也保留）',
     'v76 首页右上角加 Subscribe 标签，点一下直接弹付费墙；已付费用户不显示这个标签',
     'v73 付费墙节奏：已付费用户永远不再弹（冷启动、从后台切回来都不弹）；未付费用户每次冷启动弹一次，从后台切回前台也重新弹一次，会盖在最上层',

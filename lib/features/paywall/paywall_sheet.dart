@@ -9,7 +9,9 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../../ai/ai_config.dart';
 import '../../data/iap_service.dart';
+import '../legal/legal_pages.dart';
 
 class PaywallSheet extends StatefulWidget {
   const PaywallSheet({super.key, this.title, this.subtitle});
@@ -122,7 +124,9 @@ class _PaywallSheetState extends State<PaywallSheet> {
               const SizedBox(height: 6),
               Text(
                 widget.subtitle ??
-                    'Then unlimited — every recording, every summary, every answer.',
+                    'Then every answer, every key point and every diary — '
+                    'up to ${AiConfig.aiWeeklyLimit} AI actions a week. '
+                    'Recording and transcription stay unlimited.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: Color(0xFF807A6E)),
               ),
@@ -163,6 +167,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 ),
               ),
               const SizedBox(height: 2),
+              // 取消订阅的路径写在条款里；这里不再做外链（不引入额外插件）
               Text(
                 (!kIsWeb && Platform.isIOS)
                     ? 'Manage or cancel in Settings → Apple ID → Subscriptions.'
@@ -174,7 +179,42 @@ class _PaywallSheetState extends State<PaywallSheet> {
                   color: Color(0xFF8B8579),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
+              // 苹果 3.1.2 要求：订阅类 App 必须能点开隐私政策与服务条款
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PrivacyPolicyPage(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Privacy Policy',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF6B7A6F)),
+                    ),
+                  ),
+                  const Text('·',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF9C968A))),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TermsPage(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Terms of Use',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF6B7A6F)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

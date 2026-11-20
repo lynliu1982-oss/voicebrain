@@ -14,12 +14,9 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../data/iap_service.dart';
+import '../legal/legal_pages.dart';
 import 'mic_badge.dart';
 import 'star_logo.dart';
-
-/// 合规链接目标（还没配置正式域名时用户会看到提示，不会跳到无效地址）
-const String kPrivacyUrl = '';
-const String kTermsUrl = '';
 
 class PaywallPage extends StatefulWidget {
   const PaywallPage({super.key, required this.onDone});
@@ -370,8 +367,8 @@ class _PaywallPageState extends State<PaywallPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _link('Restore purchase', _restore),
-                  _link('Privacy', () => _openLegal('Privacy', kPrivacyUrl)),
-                  _link('Terms', () => _openLegal('Terms', kTermsUrl)),
+                  _link('Privacy', _openPrivacy),
+                  _link('Terms', _openTerms),
                 ],
               ),
             ),
@@ -541,11 +538,15 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
-  void _openLegal(String name, String url) {
-    if (url.isEmpty) {
-      _snack('$name link is not set up yet.');
-      return;
-    }
-    _snack('$name: $url');
+  void _openPrivacy() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyPage()),
+    );
+  }
+
+  void _openTerms() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const TermsPage()),
+    );
   }
 }
