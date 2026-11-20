@@ -1,0 +1,211 @@
+/// 订阅状态与额度管理。
+///
+/// 现行规则：
+/// - 3 天免费试用，试用期内 **AI 可用**（额度和付费一样）
+/// - 录音、转写、看全文、改标题、导出：**不限次数、不占额度**
+/// - AI Key Points 与 AI 大脑（问答）：共用一个 **每周 50 次** 额度
+/// - 试用结束 / 未订阅：AI 完全不能用；额度用完告诉下次重置日期
+///
+/// ⚠️ 重要：这是**纯客户端**的限制，改 App 就能绕过。
+/// 审批表第 29 项已明确：上架前必须挪到服务器。
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../ai/ai_config.dart';
+
+/// 用户的订阅状态
+enum PlanStatus {
+  /// 试用中
+  trial,
+
+  /// 已订阅
+  pro,
+
+  /// 试用结束且未订阅
+  free,
+}
+
+/// 额度检查结果
+class QuotaCheck {
+  const QuotaCheck.allowed() : ok = true, message = '';
+  const QuotaCheck.denied(this.message) : ok = false;
+
+  final bool ok;
+  final String message;
+}
+
+class SubscriptionService {
+  SubscriptionService._();
+
+  static final SubscriptionService instance = SubscriptionService._();
+
+  static const _kFirstLaunch = 'first_launch_at';
+  static const _kPro = 'is_pro';
+  static const _kAiUsed = 'ai_used';
+  static const _kQuotaWeek = 'quota_week';
+
+  SharedPreferences? _prefs;
+
+  Future<SharedPreferences> get _p async =>
+      _prefs ??= await SharedPreferences.getInstance();
+
+  /// App 启动时调用一次：记录首次启动时间（试用的起点）
+  Future<void> init() async {
+    final p = await _p;
+    if (!p.containsKey(_kFirstLaunch)) {
+      await p.setInt(_kFirstLaunch, DateTime.now().millisecondsSinceEpoch);
+    }
+    // 跨周重置 AI 额度
+    await _resetIfNewWeek();
+  }
+
+  /// 试用结束时间
+  Future<DateTime?> trialEndsAt() async {
+    final p = await _p;
+    final start = p.getInt(_kFirstLaunch);
+    if (start == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(start)
+        .add(const Duration(days: AiConfig.trialDays));
+  }
+
+  /// 当前状态
+  Future<PlanStatus> status() async {
+    final p = await _p;
+    if (p.getBool(_kPro) == true) return PlanStatus.pro;
+
+    final end = await trialEndsAt();
+    if (end == null) return PlanStatus.trial;
+    return DateTime.now().isBefore(end) ? PlanStatus.trial : PlanStatus.free;
+  }
+
+  /// 是否能使用 AI（试用中 or 已订阅）
+  Future<bool> canUseAi() async {
+    final s = await status();
+    return s != PlanStatus.free;
+  }
+
+  /// 试用还剩几天（向上取整，显示用）
+  Future<int> trialDaysLeft() async {
+    final end = await trialEndsAt();
+    if (end == null) return AiConfig.trialDays;
+    final diff = end.difference(DateTime.now());
+    if (diff.isNegative) return 0;
+    return (diff.inHours / 24).ceil();
+  }
+
+  // ───────────────────────── 额度 ─────────────────────────
+  //
+  // 录音、转写、看全文、改标题、导出：**不占额度，不限次数**。
+  // AI Key Points 与 AI 大脑（问答）：共用一个每周 50 次的额度。
+  // 周期按自然周算（周一 00:00 起），到期自动清零。
+
+  static String _two(int v) => v.toString().padLeft(2, '0');
+
+  /// 本周的周一 00:00
+  static DateTime _weekStart(DateTime t) {
+    final d = DateTime(t.year, t.month, t.day);
+    return d.subtract(Duration(days: d.weekday - DateTime.monday));
+  }
+
+  static String _weekKey(DateTime t) {
+    final s = _weekStart(t);
+    return '${s.year}-${_two(s.month)}-${_two(s.day)}';
+  }
+
+  Future<void> _resetIfNewWeek() async {
+    final p = await _p;
+    final nowKey = _weekKey(DateTime.now());
+    final saved = p.getString(_kQuotaWeek);
+    if (saved != nowKey) {
+      await p.setString(_kQuotaWeek, nowKey);
+      await p.setInt(_kAiUsed, 0);
+    }
+  }
+
+  /// 下次重置日（显示用，格式 M/D）
+  Future<String> resetDateLabel() async {
+    final next = _weekStart(DateTime.now()).add(const Duration(days: 7));
+    return '${next.month}/${next.day}';
+  }
+
+  /// AI 每周还剩多少次（问答和要点归纳共用）
+  Future<int> aiRemaining() async {
+    await _resetIfNewWeek();
+    final s = await status();
+    if (s == PlanStatus.free) return 0;
+
+    final p = await _p;
+    final used = p.getInt(_kAiUsed) ?? 0;
+    // 试用期给和付费一样的额度
+    return (AiConfig.aiWeeklyLimit - used)
+        .clamp(0, AiConfig.aiWeeklyLimit);
+  }
+
+  /// 问答剩余次数（与要点归纳共用同一个池）
+  Future<int> askRemaining() => aiRemaining();
+
+  /// 要点归纳剩余次数（与问答共用同一个池）
+  Future<int> summaryRemaining() => aiRemaining();
+
+  /// 问答前的额度检查
+  Future<QuotaCheck> checkAsk() => checkAi();
+
+  /// 要点归纳前的额度检查
+  Future<QuotaCheck> checkSummary() => checkAi();
+
+  /// 两个 AI 功能共用的检查
+  Future<QuotaCheck> checkAi() async {
+    final s = await status();
+    if (s == PlanStatus.free) {
+      return const QuotaCheck.denied('AI features require a subscription');
+    }
+    if (await aiRemaining() <= 0) {
+      final date = await resetDateLabel();
+      return QuotaCheck.denied(
+        'Weekly AI quota used up (${AiConfig.aiWeeklyLimit}). Resets on $date.',
+      );
+    }
+    return const QuotaCheck.allowed();
+  }
+
+  /// 用掉一次 AI 额度（问答、要点归纳都调这一个）
+  Future<void> consumeAi() async {
+    final p = await _p;
+    await p.setInt(_kAiUsed, (p.getInt(_kAiUsed) ?? 0) + 1);
+  }
+
+  Future<void> consumeAsk() => consumeAi();
+
+  Future<void> consumeSummary() => consumeAi();
+
+  /// 内购回调写入：购买 / 恢复成功时置为已订阅
+  Future<void> setPro(bool v) async {
+    final p = await _p;
+    await p.setBool(_kPro, v);
+  }
+
+  /// 调试用：一键设为订阅用户（仅调试构建可用）
+  ///
+  /// ⚠️ 只在 debug 构建生效，release 构建里这个调用会被直接忽略，
+  /// 防止它变成"绕过付费"的正式功能。
+  Future<void> debugSetPro(bool v) async {
+    if (!kDebugMode) {
+      debugPrint('debugSetPro 在正式构建中被忽略');
+      return;
+    }
+    final p = await _p;
+    await p.setBool(_kPro, v);
+  }
+
+  /// 调试用：重置试用起点（把试用期改回满额），仅调试构建可用
+  Future<void> debugResetTrial() async {
+    if (!kDebugMode) return;
+    final p = await _p;
+    await p.setInt(_kFirstLaunch, DateTime.now().millisecondsSinceEpoch);
+    await p.setInt(_kAiUsed, 0);
+  }
+}

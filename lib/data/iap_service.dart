@@ -1,0 +1,218 @@
+/// 订阅内购（App Store / Google Play）。
+///
+/// 商品 ID（需在 App Store Connect / Play Console 里创建）：
+///   annual —— 年订（设计价 $29.90 / 年）
+///   weekly —— 周订（设计价 $1.99 / 周）
+/// 3 天免费试用由商店的后台（Introductory Offer）配置，代码里不写死天数。
+///
+/// 价格一律用 `ProductDetails.price`（已本地化、含货币符号），
+/// 只有「按周折算」用 `rawPrice / 52` 自己算，符号取商店返回的那一个。
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+
+import 'subscription_service.dart';
+
+/// 两个套餐
+enum PlanId { annual, weekly }
+
+extension PlanIdX on PlanId {
+  String get productId => this == PlanId.annual ? 'annual' : 'weekly';
+
+  String get label => this == PlanId.annual ? 'Annual' : 'Weekly';
+
+  String get perLabel => this == PlanId.annual ? '/ year' : '/ week';
+}
+
+class IapService extends ChangeNotifier {
+  IapService._();
+
+  static final IapService instance = IapService._();
+
+  final InAppPurchase _iap = InAppPurchase.instance;
+
+  StreamSubscription<List<PurchaseDetails>>? _sub;
+
+  /// 商店是否可用（模拟器 / 未登录商店会是 false）
+  bool storeAvailable = false;
+
+  /// 首次查询商品是否已完成
+  bool loaded = false;
+
+  /// 查询失败的原文（给页面显示，不猜原因）
+  String? error;
+
+  /// 正在购买 / 恢复中
+  bool busy = false;
+
+  /// 一次购买 / 恢复的最终结果（true=已订阅）
+  Completer<bool>? _outcome;
+
+  Future<bool>? get outcome => _outcome?.future;
+
+  final Map<PlanId, ProductDetails> _products = {};
+
+  ProductDetails? product(PlanId id) => _products[id];
+
+  /// 商店返回的本地化价格。没拿到商品时返回 null（页面显示占位，不写死美元）
+  String? price(PlanId id) => _products[id]?.price;
+
+  /// 年订折成每周的显示价，例如 "$0.57"
+  ///
+  /// 用商店返回的符号 + rawPrice / 52，保留 2 位小数。
+  String? annualPerWeek() {
+    final p = _products[PlanId.annual];
+    if (p == null) return null;
+    final symbol = _currencySymbol(p.price);
+    final perWeek = p.rawPrice / 52;
+    return '$symbol${perWeek.toStringAsFixed(2)}';
+  }
+
+  /// 从 "$29.90" / "¥198.00" / "29,90 €" 里取出货币符号部分
+  String _currencySymbol(String price) {
+    final digits = RegExp(r'[0-9]');
+    final first = price.indexOf(digits);
+    if (first < 0) return '';
+    final before = price.substring(0, first).trim();
+    final after = price
+        .substring(first)
+        .replaceAll(RegExp(r'[0-9.,\s]'), '')
+        .trim();
+    return before.isNotEmpty ? before : after;
+  }
+
+  /// App 启动时调用：订阅购买结果流 + 拉商品
+  Future<void> init() async {
+    _sub ??= _iap.purchaseStream.listen(
+      _onPurchase,
+      onDone: () {},
+      onError: (Object e) {
+        error = e.toString();
+        notifyListeners();
+      },
+    );
+    await loadProducts();
+  }
+
+  Future<void> loadProducts() async {
+    try {
+      storeAvailable = await _iap.isAvailable();
+      loaded = true;
+      notifyListeners();
+      if (!storeAvailable) {
+        error = 'In-app purchase is not available on this device.';
+        notifyListeners();
+        return;
+      }
+      final ids = {for (final p in PlanId.values) p.productId};
+      final resp = await _iap.queryProductDetails(ids);
+      _products.clear();
+      for (final p in resp.productDetails) {
+        for (final id in PlanId.values) {
+          if (p.id == id.productId) _products[id] = p;
+        }
+      }
+      error = resp.error == null
+          ? null
+          : '${resp.error!.code}: ${resp.error!.message}';
+      notifyListeners();
+    } catch (e) {
+      loaded = true;
+      error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  /// 购买某套餐。返回 null 表示流程已发起（成功与否由购买流回调），
+  /// 返回字符串表示这一步就失败了，页面直接显示这句。
+  Future<String?> buy(PlanId id) async {
+    final p = _products[id];
+    if (!storeAvailable) return 'The store is not available.';
+    if (p == null) {
+      await loadProducts();
+      final retry = _products[id];
+      if (retry == null) {
+        return 'This plan is not available in the store yet '
+            '(product id: ${id.productId}).';
+      }
+    }
+    busy = true;
+    _outcome = Completer<bool>();
+    notifyListeners();
+    try {
+      await _iap.buyNonConsumable(
+        purchaseParam: PurchaseParam(productDetails: _products[id]!),
+      );
+      return null;
+    } catch (e) {
+      busy = false;
+      _finish(false);
+      notifyListeners();
+      return e.toString();
+    }
+  }
+
+  /// 恢复购买（App Store 审核要求有这个入口）
+  Future<String?> restore() async {
+    if (!storeAvailable) return 'The store is not available.';
+    busy = true;
+    _outcome = Completer<bool>();
+    notifyListeners();
+    try {
+      await _iap.restorePurchases();
+      return null;
+    } catch (e) {
+      busy = false;
+      _finish(false);
+      notifyListeners();
+      return e.toString();
+    }
+  }
+
+  void _finish(bool v) {
+    final c = _outcome;
+    if (c != null && !c.isCompleted) c.complete(v);
+  }
+
+  Future<void> _onPurchase(List<PurchaseDetails> purchases) async {
+    for (final pd in purchases) {
+      if (pd.pendingCompletePurchase) {
+        await _iap.completePurchase(pd);
+      }
+      switch (pd.status) {
+        case PurchaseStatus.purchased:
+        case PurchaseStatus.restored:
+          await SubscriptionService.instance.setPro(true);
+          busy = false;
+          _finish(true);
+          notifyListeners();
+        case PurchaseStatus.error:
+          busy = false;
+          error = pd.error?.message ?? 'Purchase failed.';
+          _finish(false);
+          notifyListeners();
+        case PurchaseStatus.canceled:
+          busy = false;
+          _finish(false);
+          notifyListeners();
+        case PurchaseStatus.pending:
+          break;
+      }
+    }
+  }
+
+  /// 当前是否激活（本地记录的购买状态；没有服务器校验）
+  Future<bool> isPro() async {
+    final s = await SubscriptionService.instance.status();
+    return s == PlanStatus.pro;
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+}

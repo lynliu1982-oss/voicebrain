@@ -1,0 +1,573 @@
+/// 待办页：从笔记的要点里勾选进来的待办。
+///
+/// 排序规则（用户要求）：
+/// - 未办（To do）全在上面，左边绿色竖条
+/// - 已办（Done）沉到下面，左边灰色竖条
+/// - 每张卡片右边一个勾选框，勾上就变 Done 并自动沉底
+library;
+
+import 'package:flutter/material.dart';
+
+import '../../data/todo_repository.dart';
+
+const _ink = Color(0xFF1C1C1A);
+const _muted = Color(0xFF8A8A85);
+const _cream = Color(0xFFFAF7EF);
+const _green = Color(0xFF1F6F52);
+const _gray = Color(0xFFB4B4AE);
+
+class TodoPage extends StatefulWidget {
+  const TodoPage({super.key});
+
+  @override
+  State<TodoPage> createState() => _TodoPageState();
+}
+
+class _TodoPageState extends State<TodoPage> {
+  final _repo = TodoRepository();
+  List<TodoItem> _items = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final items = await _repo.all();
+    if (!mounted) return;
+    setState(() {
+      _items = items;
+      _loading = false;
+    });
+  }
+
+  Future<void> _toggle(TodoItem item) async {
+    await _repo.setDone(item.id, !item.done);
+    await _load();
+  }
+
+  Future<void> _remove(TodoItem item) async {
+    await _repo.remove(item.id);
+    await _load();
+  }
+
+  /// 手动新增一条待办
+  Future<void> _addNew() async {
+    final draft = await _openSheet();
+    if (draft == null) return;
+    await _repo.add(
+      title: draft.title,
+      dueAt: draft.dueAt,
+      location: draft.place,
+    );
+    await _load();
+  }
+
+  /// 点卡片 → 改标题 / 时间 / 地点
+  Future<void> _edit(TodoItem item) async {
+    final draft = await _openSheet(initial: item);
+    if (draft == null) return;
+    await _repo.update(
+      item.id,
+      title: draft.title,
+      dueAt: draft.dueAt,
+      location: draft.place,
+    );
+    await _load();
+  }
+
+  Future<_TodoDraft?> _openSheet({TodoItem? initial}) {
+    return showModalBottomSheet<_TodoDraft>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _cream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: _AddTodoSheet(initial: initial),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = _items.where((t) => !t.done).toList();
+    final done = _items.where((t) => t.done).toList();
+
+    return Scaffold(
+      backgroundColor: _cream,
+      appBar: AppBar(
+        backgroundColor: _cream,
+        elevation: 0,
+        foregroundColor: _ink,
+        title: const Text('To-dos'),
+        actions: [
+          IconButton(
+            tooltip: 'Add to-do',
+            icon: const Icon(Icons.add_circle_outline, color: _green),
+            onPressed: _addNew,
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _items.isEmpty
+              ? const _Empty()
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+                  children: [
+                    _GroupLabel(
+                      text: 'To do',
+                      count: pending.length,
+                      color: _green,
+                    ),
+                    const SizedBox(height: 8),
+                    for (final t in pending) ...[
+                      _TodoCard(
+                        item: t,
+                        onToggle: () => _toggle(t),
+                        onDelete: () => _remove(t),
+                        onEdit: () => _edit(t),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    if (done.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _GroupLabel(
+                        text: 'Done',
+                        count: done.length,
+                        color: _muted,
+                      ),
+                      const SizedBox(height: 8),
+                      for (final t in done) ...[
+                        _TodoCard(
+                          item: t,
+                          onToggle: () => _toggle(t),
+                          onDelete: () => _remove(t),
+                          onEdit: () => _edit(t),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                    ],
+                  ],
+                ),
+    );
+  }
+}
+
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel({
+    required this.text,
+    required this.count,
+    required this.color,
+  });
+
+  final String text;
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '$count',
+          style: const TextStyle(fontSize: 12, color: _muted),
+        ),
+      ],
+    );
+  }
+}
+
+class _TodoCard extends StatelessWidget {
+  const _TodoCard({
+    required this.item,
+    required this.onToggle,
+    required this.onDelete,
+    required this.onEdit,
+  });
+
+  final TodoItem item;
+  final VoidCallback onToggle;
+  final VoidCallback onDelete;
+
+  /// 点卡片任意位置 → 改标题 / 时间 / 地点
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = item.done ? _gray : _green;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE7E3D8)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            // 左边竖条：待办绿、已办灰
+            Container(
+              width: 4,
+              decoration: BoxDecoration(
+                color: bar,
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(13),
+                ),
+              ),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: onEdit,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                  child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.done ? 'Done' : 'To do',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: bar,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.title,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        height: 1.35,
+                        color: item.done ? _muted : _ink,
+                        decoration:
+                            item.done ? TextDecoration.lineThrough : null,
+                        decorationColor: _muted,
+                      ),
+                    ),
+                    // 时间 / 地点小标签：有就写内容，没有写 No time / No place
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _MetaChip(
+                          icon: Icons.schedule,
+                          text: item.timeText,
+                          known: item.dueLabel.isNotEmpty,
+                          faded: item.done,
+                        ),
+                        _MetaChip(
+                          icon: Icons.place_outlined,
+                          text: item.placeText,
+                          known: item.location.trim().isNotEmpty,
+                          faded: item.done,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                ),
+              ),
+            ),
+            // 右边勾选框
+            IconButton(
+              tooltip: item.done ? 'Mark as to do' : 'Mark as done',
+              onPressed: onToggle,
+              iconSize: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              icon: Icon(
+                item.done ? Icons.check_circle : Icons.radio_button_unchecked,
+                color: item.done ? _green : _gray,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({
+    required this.icon,
+    required this.text,
+    required this.known,
+    this.faded = false,
+  });
+
+  final IconData icon;
+  final String text;
+
+  /// true = 纪要里确实提到了；false = 显示 No time / No place
+  final bool known;
+  final bool faded;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = faded ? _gray : (known ? _green : _muted);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: known && !faded ? const Color(0xFFF1F6F1) : const Color(0xFFF3F1EA),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11.5, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.25,
+              color: fg,
+              fontWeight: known ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.checklist_rounded, size: 34, color: _gray),
+            SizedBox(height: 12),
+            Text(
+              'No to-dos yet',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: _ink,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Generate key points on a note — anything you still have to do '
+              'shows up at the top of that section. Tick it and add it here. '
+              'You can also tap + to add one yourself.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, height: 1.5, color: _muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 手动新增待办时填的内容
+class _TodoDraft {
+  const _TodoDraft({required this.title, this.dueAt, this.place = ''});
+
+  final String title;
+  final DateTime? dueAt;
+  final String place;
+}
+
+/// 底部弹层：标题 + 地点 + 可选时间（新增与编辑共用）
+class _AddTodoSheet extends StatefulWidget {
+  const _AddTodoSheet({this.initial});
+
+  /// 传了就进编辑模式，字段按这条待办预填
+  final TodoItem? initial;
+
+  @override
+  State<_AddTodoSheet> createState() => _AddTodoSheetState();
+}
+
+class _AddTodoSheetState extends State<_AddTodoSheet> {
+  late final _titleCtrl = TextEditingController(text: widget.initial?.title ?? '');
+  late final _placeCtrl =
+      TextEditingController(text: widget.initial?.location ?? '');
+  late DateTime? _due = widget.initial?.dueAt;
+
+  bool get _isEdit => widget.initial != null;
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _placeCtrl.dispose();
+    super.dispose();
+  }
+
+  String get _dueText {
+    final d = _due;
+    if (d == null) return 'No time';
+    final mm = d.month.toString().padLeft(2, '0');
+    final dd = d.day.toString().padLeft(2, '0');
+    final hh = d.hour.toString().padLeft(2, '0');
+    final mi = d.minute.toString().padLeft(2, '0');
+    return '${d.year}-$mm-$dd $hh:$mi';
+  }
+
+  Future<void> _pickTime() async {
+    final now = DateTime.now();
+    final base = _due ?? now;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: base,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(base),
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      _due = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+    });
+  }
+
+  void _save() {
+    final title = _titleCtrl.text.trim();
+    if (title.isEmpty) return;
+    Navigator.of(context).pop(
+      _TodoDraft(
+        title: title,
+        dueAt: _due,
+        place: _placeCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _isEdit ? 'Edit to-do' : 'Add to-do',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+              ),
+              if (_isEdit)
+                TextButton(
+                  onPressed: () => setState(() => _due = null),
+                  child: const Text(
+                    'Clear time',
+                    style: TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ),
+              TextButton(
+                onPressed: _save,
+                child: const Text(
+                  'Save',
+                  style: TextStyle(
+                    color: _green,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _titleCtrl,
+            autofocus: true,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'What needs to be done',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _placeCtrl,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: const InputDecoration(
+              labelText: 'Place (optional)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: _pickTime,
+            child: Row(
+              children: [
+                const Icon(Icons.schedule, size: 16, color: _muted),
+                const SizedBox(width: 6),
+                Text(
+                  _dueText,
+                  style: const TextStyle(fontSize: 13, color: _muted),
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'Set time',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: _green,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _green),
+              onPressed: _save,
+              child: const Text('Add to-do'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

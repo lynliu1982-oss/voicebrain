@@ -1,0 +1,70 @@
+name: memory_voice
+description: "录音笔-第二大脑：说出的话自动转文字存档，能对自己的记录提问。"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # 本地数据库：存录音元数据与转录稿
+  sqflite: ^2.4.6
+  path: ^1.9.1
+  path_provider: ^2.1.6
+
+  # 录音：开始/暂停/继续/结束，写入独立音频文件
+  record: ^6.2.1
+
+  # 手机自带语音识别（安卓多数机型无引擎；iOS 走 apple_speech 的文件识别）
+  speech_to_text: ^7.5.0
+
+  # iOS 系统语音识别（SFSpeechRecognizer），支持直接对音频文件识别
+  # 仅 iOS/macOS 平台；安卓上不会被调用
+  apple_speech: ^0.1.0
+
+  # 播放已录制的音频（详情页重听）
+  just_audio: ^0.9.42
+
+  # 音频切片：长录音（最长 1 小时）按 45 秒切开逐段识别，再合并成完整文稿。
+  # 走系统原生能力（iOS AVFoundation / 安卓 MediaExtractor），不引入 ffmpeg，
+  # 不增加安装包体积，也不会踩 ffmpeg_kit 的安卓打包路径问题。
+  audio_session: ^0.1.25
+
+  # 分享/导出
+  share_plus: ^10.1.4
+
+  # 导出 PDF / PNG（第 21 条）：纯 Dart 生成，不依赖系统字体文件
+  pdf: ^3.11.1
+  printing: ^5.13.4
+
+  # HTTP 调大模型（第 2 天 AI 用）
+  http: ^1.2.2
+
+  # 本地键值存储：试用起点、额度计数
+  shared_preferences: ^2.3.3
+
+  # 第 24 + 28 条：轻量级离线 ASR（whisper.cpp）。
+  # 只在**不支持苹果 SpeechAnalyzer 的机型**（安卓 / iOS 26 以下）兜底使用。
+  # iOS 26 起主用苹果原生流式识别，模型不再打进包里，见下方 assets。
+  whisper_ggml: ^2.9.0
+  in_app_purchase: ^3.3.1
+  flutter_svg: ^2.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # 不再打包离线识别模型（原来 264MB）。
+  # 改用苹果 SpeechAnalyzer 后识别在系统里跑，安装包回到约 25MB。
+  # 安卓 / 老 iOS 的 whisper 兜底会改成"用户首次使用时按需下载"，
+  # 所以这里不需要 assets。
