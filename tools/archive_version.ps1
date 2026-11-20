@@ -1,28 +1,33 @@
-# 每次发版前跑一次：提交 → 打 tag（v<build>）→ 导出源码 zip 存档
+# Archive current version: commit -> tag v<build> -> export source zip.
 #
-# 用法（在工程根目录执行）：
+# Usage (from project root):
 #   powershell -ExecutionPolicy Bypass -File tools/archive_version.ps1
 #
-# 产物：
-#   - git tag v<build>            回滚用：git checkout v<build>
+# Output:
+#   - git tag v<build>  (rollback: git checkout v<build>)
 #   - D:\app订阅项目\_存档\voicebrain-v<build>-<buildNumber>.zip
 
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
-Set-Location $root
+$root = (Get-Location).Path
+if (-not (Test-Path (Join-Path $root 'lib\app_version.dart'))) {
+  $abs = (Resolve-Path -LiteralPath $PSCommandPath).Path
+  $root = Split-Path -Parent (Split-Path -Parent $abs)
+}
+Set-Location -LiteralPath $root
 
-# 从 lib/app_version.dart 里取版本号
+# Read version build number from lib/app_version.dart
 $versionFile = Join-Path $root 'lib\app_version.dart'
 $build = (Select-String -Path $versionFile -Pattern 'static const build = (\d+);').Matches[0].Groups[1].Value
 $tag = "v$build"
 
-# 当前已装包的 Bundle Version（pubspec version+buildNumber，仅作存档命名）
-$buildNumber = (Select-String -Path (Join-Path $root 'pubspec.yaml') -Pattern 'version: .*\+(\d+)').Matches[0].Groups[1].Value
+# Bundle build number from pubspec.yaml (used for archive file name only)
+$pubspec = Join-Path $root 'pubspec.yaml'
+$buildNumber = (Select-String -Path $pubspec -Pattern 'version: .*\+(\d+)').Matches[0].Groups[1].Value
 
-$archiveDir = 'D:\app订阅项目\_存档'
+$archiveDir = Join-Path 'D:\app订阅项目' '_存档'
 New-Item -ItemType Directory -Force -Path $archiveDir | Out-Null
-$zip = Join-Path $archiveDir "voicebrain-$tag-$buildNumber.zip"
+$zip = Join-Path $archiveDir ("voicebrain-$tag-$buildNumber.zip")
 
 git add -A
 git -c core.autocrlf=false commit -m "archive $tag (build $buildNumber)" --allow-empty
