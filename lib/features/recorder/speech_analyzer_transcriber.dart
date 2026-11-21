@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'reservation_policy.dart';
+import 'speech_locale.dart';
 import 'transcriber_engine.dart';
 
 /// 一次转写会话里，引擎实时吐出来的文字。
@@ -116,6 +117,45 @@ class LocaleParts {
 
   bool get isEmpty => language.isEmpty;
 }
+
+/// 每种语言的「主地区」——并列无法区分时的兜底依据。
+///
+/// 为什么需要：系统语言英文但地区仍是中国时，`Platform.localeName` 给出
+/// `en_CN`；`CN` 不在任何英文候选里，于是 en_US / en_GB / en_AU … 9 个候选
+/// 全部只得"仅语言一致"的 40 分并列，按“不许猜”的规则直接失败 —— 转写就
+/// 静默不工作了。并列时退回该语言的通行地区（en→US、zh→CN）是确定性规则，
+/// 不是按列表顺序瞎挑。
+String? primaryRegion(String language) => switch (language) {
+      'en' => 'US',
+      'zh' => 'CN',
+      'ja' => 'JP',
+      'ko' => 'KR',
+      'fr' => 'FR',
+      'de' => 'DE',
+      'es' => 'ES',
+      'pt' => 'BR',
+      'ru' => 'RU',
+      'it' => 'IT',
+      'ar' => 'SA',
+      'hi' => 'IN',
+      'th' => 'TH',
+      'vi' => 'VN',
+      'id' => 'ID',
+      'ms' => 'MY',
+      'nl' => 'NL',
+      'tr' => 'TR',
+      'pl' => 'PL',
+      'sv' => 'SE',
+      'da' => 'DK',
+      'fi' => 'FI',
+      'cs' => 'CZ',
+      'el' => 'GR',
+      'he' => 'IL',
+      'uk' => 'UA',
+      'ro' => 'RO',
+      'hu' => 'HU',
+      _ => null,
+    };
 
 /// 一次匹配的结果。失败时 [locale] 为 null，[reason] 说明为什么。
 class LocaleMatch {
@@ -236,8 +276,21 @@ LocaleMatch matchLocale({
   final top = scored.first;
   final ties = scored.where((s) => s.score == top.score).toList();
 
-  // ── 规则 4：并列且无法区分 → 报错，不按列表顺序挑 ──
+  // ── 规则 4：并列时先用语言主地区兜底，仍无法区分才报错 ──
   if (ties.length > 1) {
+    final primary = primaryRegion(sys.language);
+    if (primary != null) {
+      final narrowed = ties
+          .where((t) => LocaleParts.parse(t.raw).region == primary)
+          .toList();
+      if (narrowed.length == 1) {
+        return LocaleMatch.matched(
+          narrowed.first.raw,
+          narrowed.first.score,
+          '${narrowed.first.why}；并列 ${ties.length} 项，按语言主地区 $primary 兜底',
+        );
+      }
+    }
     return LocaleMatch.failed(
       '有 ${ties.length} 个候选同样贴合（${ties.map((t) => t.raw).join(", ")}），'
       '无法可靠判断该用哪个，因此不猜。',
@@ -313,8 +366,9 @@ class SpeechAnalyzerBridge {
   /// 待诊断值确认后再评估是否切换。
   Future<String> pickLocale() async {
     final supported = await locales();
+    final forced = SpeechLocaleStore.forcedLocaleId();
     final result = matchLocale(
-      systemLocale: Platform.localeName,
+      systemLocale: forced ?? Platform.localeName,
       supported: supported,
     );
     if (!result.ok) {
