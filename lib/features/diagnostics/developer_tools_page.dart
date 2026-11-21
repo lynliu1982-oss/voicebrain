@@ -10,6 +10,7 @@ import '../../data/subscription_service.dart';
 import 'ai_debug_page.dart';
 import 'android_asr_diagnostics_page.dart';
 import 'llm_log_page.dart';
+import 'speech_diagnostics_page.dart';
 
 class DeveloperToolsPage extends StatelessWidget {
   const DeveloperToolsPage({super.key});
@@ -78,6 +79,24 @@ class DeveloperToolsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const _QuotaTester(),
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: Icon(Icons.mic_none_outlined, color: scheme.primary),
+              title: const Text('Speech self-check'),
+              subtitle: const Text(
+                  'Lists recognition locales and runs a recognition-only test '
+                  '(no recording) to see if text comes out'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const SpeechDiagnosticsPage()),
+                );
+              },
+            ),
+          ),
           // Android 原生 ASR 诊断：只读探测 system SpeechRecognizer，不改录音/转写
           if (defaultTargetPlatform == TargetPlatform.android) ...[
             const SizedBox(height: 12),
