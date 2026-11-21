@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'reservation_policy.dart';
+import 'speech_locale.dart';
 import 'transcriber_engine.dart';
 
 /// 一次转写会话里，引擎实时吐出来的文字。
@@ -365,8 +366,9 @@ class SpeechAnalyzerBridge {
   /// 待诊断值确认后再评估是否切换。
   Future<String> pickLocale() async {
     final supported = await locales();
+    final forced = SpeechLocaleStore.forcedLocaleId();
     final result = matchLocale(
-      systemLocale: Platform.localeName,
+      systemLocale: forced ?? Platform.localeName,
       supported: supported,
     );
     if (!result.ok) {

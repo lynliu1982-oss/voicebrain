@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 
 import 'speech_analyzer_transcriber.dart' show matchLocale;
+import 'speech_locale.dart';
 import 'transcriber_engine.dart';
 
 /// 用苹果 `SFSpeechRecognizer` 对**已有音频文件**做识别。
@@ -102,8 +103,9 @@ class SFSpeechTranscriber implements TranscriberEngine {
       );
     }
 
+    final forced = SpeechLocaleStore.forcedLocaleId();
     final result = matchLocale(
-      systemLocale: Platform.localeName,
+      systemLocale: forced ?? Platform.localeName,
       supported: supported,
     );
     if (!result.ok) {
