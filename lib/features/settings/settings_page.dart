@@ -4,7 +4,6 @@
 /// 测试数据填充、调试开关）。缺陷表行40：界面改为英文。
 library;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../../app_version.dart';
@@ -15,8 +14,6 @@ import '../diagnostics/developer_tools_page.dart';
 import '../diagnostics/llm_log_page.dart';
 import '../onboarding/onboarding_replay.dart';
 import '../paywall/paywall_sheet.dart';
-import '../recorder/speech_locale.dart';
-import 'recognition_language_page.dart';
 import '../recorder/transcript_mode.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -33,9 +30,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// 识别文字显示模式（Instant / Balanced / Steady）
   TranscriptMode _mode = TranscriptModeStore.current;
-
-  /// 识别语言（跟系统 / 中文 / English）
-  String? _speechLocale = SpeechLocaleStore.current;
 
   /// 版本号暗门：连点计数与最后一次点击时间
   int _versionTaps = 0;
@@ -64,13 +58,6 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _loadPlan();
     _loadTranscriptMode();
-    _loadSpeechLocale();
-  }
-
-  Future<void> _loadSpeechLocale() async {
-    final m = await SpeechLocaleStore.load();
-    if (!mounted) return;
-    setState(() => _speechLocale = m);
   }
 
   Future<void> _loadTranscriptMode() async {
@@ -220,30 +207,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-
-          // 识别语言（iOS 原生语音识别专用；安卓不显示）
-          if (defaultTargetPlatform == TargetPlatform.iOS) ...[
-            const SizedBox(height: 12),
-            Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                leading:
-                    Icon(Icons.translate_outlined, color: scheme.primary),
-                title: const Text('Recognition language'),
-                subtitle: Text(SpeechLocaleStore.label(_speechLocale)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const RecognitionLanguagePage(),
-                    ),
-                  );
-                  if (!mounted) return;
-                  setState(() => _speechLocale = SpeechLocaleStore.current);
-                },
-              ),
-            ),
-          ],
 
           // 调试功能：只有带 DEV_TOOLS 编译开关的测试包才显示；正式包整块不存在
           if (kDevTools) ...[

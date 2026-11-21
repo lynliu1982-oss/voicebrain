@@ -42,6 +42,32 @@ class SpeechLocaleStore {
   static String label(String? localeId) =>
       localeId == null ? '跟系统 / System' : displayName(localeId, localeId);
 
+  /// 首页角标用的短标签：跟系统显示 Auto，固定语言显示短写法。
+  static String shortLabel(String? localeId) {
+    if (localeId == null) return 'Auto';
+    final lang = localeId.replaceAll('_', '-').split('-').first.toLowerCase();
+    const short = <String, String>{
+      'zh': '中文',
+      'en': 'EN',
+      'ja': '日本語',
+      'ko': '한국어',
+      'es': 'ES',
+      'fr': 'FR',
+      'de': 'DE',
+      'pt': 'PT',
+      'ru': 'RU',
+      'ar': 'AR',
+      'hi': 'HI',
+      'it': 'IT',
+      'tr': 'TR',
+      'vi': 'VI',
+      'th': 'TH',
+      'id': 'ID',
+      'yue': '粵語',
+    };
+    return short[lang] ?? lang.toUpperCase();
+  }
+
   /// 语言代码的可读名称（尽量用本地写法，取不到就显示原始标签）。
   static String displayName(String localeId, String raw) {
     const known = <String, String>{
