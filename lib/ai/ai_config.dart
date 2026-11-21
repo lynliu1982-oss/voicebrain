@@ -20,9 +20,10 @@ class AiConfig {
   AiConfig._();
 
   /// 中转接口（OpenAI 兼容格式）。用户自建中转，指向 deepseek-v4.1-flash。
-  /// 端口 18080：国内手机直连可用（实测安卓 2.7 秒返回）；
-  /// 旧端口 18081 在国内网络上会被断在最后一跳，已弃用。
-  static const apiBaseUrl = 'http://161.153.46.53:18080/v1/chat/completions';
+  /// v84 起换成域名 + HTTPS：https://voicebrain.duckdns.org/v1
+  /// 旧地址 161.153.46.53:18080 / 18081 已弃用（18081 国内会被断在最后一跳）。
+  static const apiBaseUrl =
+      'https://voicebrain.duckdns.org/v1/chat/completions';
 
   /// 使用的模型
   static const model = 'deepseek-v4.1-flash';

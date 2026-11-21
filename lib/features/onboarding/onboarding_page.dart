@@ -1,4 +1,4 @@
-/// 五页引导页（原生动画，无 WebView / Lottie）。
+﻿/// 五页引导页（原生动画，无 WebView / Lottie）。
 ///
 /// 像素与时间轴按 `D:\app订阅项目\_引导页预览\` 的 HTML 稿实现：
 ///  1. 录音转文字 —— 声波 icon、ripple、逐词副标（薄荷绿）
@@ -10,9 +10,11 @@
 /// 画布按 390×844 设计（左右 28 / slide 内 32），用 PageView + 底部五点。
 library;
 
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
-import 'mic_badge.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
 import 'star_logo.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -213,105 +215,302 @@ class _TimelineState extends State<_Timeline>
 
 // ───────────────────────────── 页 1 ─────────────────────────────
 
+// ───────────────────────────── 页 1 ─────────────────────────────
+
 class _SlideOne extends StatelessWidget {
   const _SlideOne({required this.onNext});
   final VoidCallback onNext;
 
   static const _accent = Color(0xFF2E6B5E);
-  static const _words = 'Speak a sentence and it becomes text, '
-      'saved automatically.';
+  static const _body = Color(0xFF1B1B1B);
+  static const _msg =
+      "Say it and it's written down — every word saved as a note.";
+
+  /// 时间轴（毫秒）：和效果片一致
+  static const _downAt = 3550.0; // 按下，一直按住
+  static const _upAt = 5350.0; // 文字全部打完才放开
+  static const _typeAt = 3900.0;
+  static const _typeDur = 1400.0;
+
+  static const _titleStyle = TextStyle(
+    fontSize: 40.7,
+    height: 1.07,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.8,
+    color: _body,
+  );
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment(-0.32, -1),
-          end: Alignment(0.32, 1),
+          begin: Alignment(-0.13, -1),
+          end: Alignment(0.13, 1),
           colors: [Color(0xFFDEEFE6), Color(0xFFF1F3EA), Color(0xFFFAEEDA)],
           stops: [0.0, 0.42, 1.0],
         ),
       ),
       child: SafeArea(
         child: _Timeline(
-          periodMs: 5900,
+          periodMs: 6000,
           loop: false,
-          builder: (context, t) => Column(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 32, right: 32),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: MicBadge(
-                          color: _accent,
-                          appear: _p(t, 0, 650),
-                        ),
-                      ),
-                      const SizedBox(height: 40),
-                      ClipRect(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _riseText(
-                              p: _p(t, 700, 500),
-                              child: const Text(
-                                'Say it.',
-                                style: TextStyle(
-                                  fontSize: 38,
-                                  height: 1.1,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.8,
-                                  color: Color(0xFF1B1B1B),
-                                ),
+          builder: (context, t) {
+            final pressed = t >= _downAt && t < _upAt;
+            final hold = (_p(t, _downAt, 120) - _p(t, _upAt, 160))
+                .clamp(0.0, 1.0);
+            final typed = (_msg.length *
+                    _p(t, _typeAt, _typeDur))
+                .round();
+
+            return Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(28, 36, 28, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _LogoMark(appear: _p(t, 0, 420)),
+                        const SizedBox(height: 13),
+                        ClipRect(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _riseText(
+                                p: _p(t, 1500, 420),
+                                child: const Text('Say it.',
+                                    style: _titleStyle),
                               ),
-                            ),
-                            _riseText(
-                              p: _p(t, 1150, 500),
-                              child: const Text(
-                                "It's written down.",
-                                style: TextStyle(
-                                  fontSize: 38,
-                                  height: 1.1,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.8,
-                                  color: Color(0xFF1B1B1B),
-                                ),
+                              _riseText(
+                                p: _p(t, 1900, 420),
+                                child: const Text("It's written down.",
+                                    style: _titleStyle),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 300),
-                        child: _wordFlow(
-                          _words,
-                          (i) => _p(t, 1600 + i * 105, 320),
-                          const TextStyle(
-                            fontSize: 16,
-                            height: 1.5,
-                            color: Color(0xFF49454F),
+                            ],
                           ),
+                        ),
+                        const SizedBox(height: 16),
+                        _TranscriptCard(
+                          appear: _p(t, 2500, 420),
+                          pressed: pressed,
+                          text: _msg.substring(0, typed),
+                        ),
+                        const SizedBox(height: 32),
+                        _MicArea(
+                          appear: _p(t, 3000, 380),
+                          hold: hold,
+                          pressed: pressed,
+                          t: t,
+                          downAt: _downAt,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _Footer(
+                  index: 0,
+                  onTap: onNext,
+                  idleDot: const Color(0xFFCAC4D0),
+                  activeDot: _accent,
+                  btnBg: _accent,
+                  btnFg: Colors.white,
+                  pDots: 1,
+                  pBtn: 1,
+                  btnHeight: 50,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// 大号 logo：外圈 500 / 内圈 416 / 圆角砖 340（按 1170 画布折算成 pt）
+class _LogoMark extends StatelessWidget {
+  const _LogoMark({required this.appear});
+
+  final double appear;
+
+  static const _accent = Color(0xFF2E6B5E);
+
+  // (left, top, height)，宽度 3
+  static const _bars = [
+    (7.7, 47.3, 19.0),
+    (15.7, 41.7, 30.0),
+    (23.3, 45.7, 22.3),
+    (86.7, 45.7, 22.3),
+    (94.3, 39.3, 34.3),
+    (102.3, 46.0, 21.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final e = Curves.easeOut.transform(appear.clamp(0.0, 1.0));
+    return Opacity(
+      opacity: e,
+      child: Transform.scale(
+        scale: 0.86 + 0.14 * e,
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 166.7,
+          height: 166.7,
+          child: Stack(
+            children: [
+              _ring(166.7, 0, _accent.withValues(alpha: 0.14)),
+              _ring(138.7, 14, _accent.withValues(alpha: 0.22)),
+              Positioned(
+                left: 26.7,
+                top: 26.7,
+                child: Container(
+                  width: 113.3,
+                  height: 113.3,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _accent.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  child: SvgPicture.string(
+                    _micLineSvg,
+                    width: 54.3,
+                    height: 54.3,
+                    colorFilter:
+                        const ColorFilter.mode(_accent, BlendMode.srcIn),
+                  ),
+                ),
+              ),
+              for (final b in _bars)
+                Positioned(
+                  left: b.$1,
+                  top: b.$2,
+                  child: Container(
+                    width: 3,
+                    height: b.$3,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF93A09A).withValues(alpha: 0.62),
+                      borderRadius: BorderRadius.circular(1.7),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ring(double size, double offset, Color color) {
+    return Positioned(
+      left: offset,
+      top: offset,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: color, width: 1),
+        ),
+      ),
+    );
+  }
+}
+
+/// 转写卡：按住 mic 时在这里逐字出字
+class _TranscriptCard extends StatelessWidget {
+  const _TranscriptCard({
+    required this.appear,
+    required this.pressed,
+    required this.text,
+  });
+
+  final double appear;
+  final bool pressed;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = Curves.easeOut.transform(appear.clamp(0.0, 1.0));
+    return Opacity(
+      opacity: e,
+      child: Transform.translate(
+        offset: Offset(0, 11 * (1 - e)),
+        child: Container(
+          width: double.infinity,
+          height: 130.7,
+          padding: const EdgeInsets.fromLTRB(16, 16.7, 16, 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.7),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xF2FFFFFF), Color(0xEBFFFDF6)],
+            ),
+            border: Border.all(
+              color: const Color(0xFF2E6B5E).withValues(alpha: 0.12),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A2E6B5E),
+                blurRadius: 21,
+                offset: Offset(0, 8.7),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 6.7,
+                        height: 6.7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: pressed
+                              ? const Color(0xFF2E6B5E)
+                              : const Color(0xFFC9C2B2),
+                        ),
+                      ),
+                      const SizedBox(width: 5.3),
+                      const Text(
+                        'LIVE TRANSCRIPT',
+                        style: TextStyle(
+                          fontSize: 7.3,
+                          height: 1.2,
+                          letterSpacing: 0.87,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFB3AC9C),
                         ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        fontSize: 15.3,
+                        height: 1.42,
+                        color: pressed
+                            ? const Color(0xFF1F2A25)
+                            : const Color(0xFFB5AE9E),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              _Footer(
-                index: 0,
-                onTap: onNext,
-                idleDot: const Color(0xFFCAC4D0),
-                activeDot: _accent,
-                btnBg: _accent,
-                btnFg: Colors.white,
-                pDots: _p(t, 3050, 420),
-                pBtn: _p(t, 3300, 500),
+              const Positioned(
+                left: 0,
+                bottom: 0,
+                child: Text(
+                  'Saved automatically as a note',
+                  style: TextStyle(fontSize: 8.7, color: Color(0xFFC6BFAF)),
+                ),
               ),
             ],
           ),
@@ -321,35 +520,153 @@ class _SlideOne extends StatelessWidget {
   }
 }
 
+/// 底部麦克风：按住不放，四周出声波，标签随状态切换
+class _MicArea extends StatelessWidget {
+  const _MicArea({
+    required this.appear,
+    required this.hold,
+    required this.pressed,
+    required this.t,
+    required this.downAt,
+  });
+
+  final double appear;
+  final double hold;
+  final bool pressed;
+  final double t;
+  final double downAt;
+
+  static const _accent = Color(0xFF2E6B5E);
+  static const _size = 65.3;
+  static const _cycle = 1100.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = Curves.easeOut.transform(appear.clamp(0.0, 1.0));
+    return Opacity(
+      opacity: e,
+      child: Transform.translate(
+        offset: Offset(0, 8 * (1 - e)),
+        child: SizedBox(
+          width: double.infinity,
+          height: 113.3,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 12,
+                child: Center(
+                  child: SizedBox(
+                    width: _size,
+                    height: _size,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.none,
+                      children: [
+                        for (int i = 0; i < 3; i++) _wave(i),
+                        _button(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 87.3,
+                child: Text(
+                  pressed
+                      ? 'Listening — release to stop'
+                      : 'Press and hold to speak',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    letterSpacing: 0.2,
+                    color: Color(0xFF7C8A80),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 从麦克风向外扩散的声波，三圈错开
+  Widget _wave(int i) {
+    final phase = (((t - downAt) / _cycle) + i * 0.34) % 1.0;
+    final p = phase < 0 ? phase + 1 : phase;
+    final vis = hold * (1 - p);
+    final scale = 1 + 0.95 * math.pow(p, 0.8);
+    return Transform.scale(
+      scale: scale,
+      child: Container(
+        width: _size,
+        height: _size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: _accent.withValues(
+              alpha: (0.62 * vis * math.pow(1 - p, 0.6)).clamp(0.0, 1.0),
+            ),
+            width: 1.3,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _button() {
+    return Transform.scale(
+      scale: 1 - 0.05 * hold,
+      child: Container(
+        width: _size,
+        height: _size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: pressed
+                ? const [Color(0xFF24594B), Color(0xFF1B4034)]
+                : const [Color(0xFF35786A), Color(0xFF245B4F)],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x4D245B4F),
+              blurRadius: 15,
+              offset: Offset(0, 6.7),
+            ),
+          ],
+        ),
+        child: SvgPicture.string(
+          _micLineSvg,
+          width: 28.7,
+          height: 28.7,
+          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+        ),
+      ),
+    );
+  }
+}
+
+/// 设计稿那个线描麦克风
+const _micLineSvg = '<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg" '
+    'fill="none" stroke="#2E6B5E" stroke-width="3" stroke-linecap="round">'
+    '<rect x="16" y="5" width="14" height="25" rx="7"/>'
+    '<path d="M9 22v3a14 14 0 0 0 28 0v-3"/>'
+    '<line x1="23" y1="39" x2="23" y2="44"/>'
+    '<line x1="15" y1="44" x2="31" y2="44"/>'
+    '</svg>';
+
 Widget _riseText({required double p, required Widget child}) {
   final e = Curves.easeOut.transform(p);
   return Opacity(
     opacity: e,
     child: Transform.translate(offset: Offset(0, 16 * (1 - e)), child: child),
-  );
-}
-
-/// 逐词淡入副标，按词下标给不同进度
-Widget _wordFlow(
-  String text,
-  double Function(int) progress,
-  TextStyle style,
-) {
-  final words = text.split(' ');
-  return Wrap(
-    children: [
-      for (int i = 0; i < words.length; i++)
-        Padding(
-          padding: EdgeInsets.only(right: i == words.length - 1 ? 0 : 5),
-          child: Opacity(
-            opacity: progress(i),
-            child: Transform.translate(
-              offset: Offset(0, 10 * (1 - progress(i))),
-              child: Text(words[i], style: style),
-            ),
-          ),
-        ),
-    ],
   );
 }
 

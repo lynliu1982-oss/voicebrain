@@ -15,7 +15,6 @@ import 'package:flutter/material.dart';
 
 import '../../data/iap_service.dart';
 import '../legal/legal_pages.dart';
-import 'mic_badge.dart';
 import 'star_logo.dart';
 
 class PaywallPage extends StatefulWidget {
@@ -105,16 +104,16 @@ class _PaywallPageState extends State<PaywallPage> {
         Text(
           rightPrice,
           style: const TextStyle(
-            fontSize: 21,
+            fontSize: 15,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
+            letterSpacing: -0.5,
             color: Color(0xFF16241F),
           ),
         ),
         const Text(
           'per week',
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 9,
             fontWeight: FontWeight.w600,
             color: Color(0xFF807A6E),
           ),
@@ -247,78 +246,85 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
+  /// 顶部：品牌 → FREE → for 3 days → 标语 → 主按钮
+  /// 尺寸按 `付费墙-FREE版.html`（1170×2532，1pt = 3px）折算
   Widget _hero() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 58, 26, 0),
+      padding: const EdgeInsets.fromLTRB(28, 84, 28, 0),
       child: Column(
         children: [
+          // 品牌名和正文同一套无衬线字，首字母大写
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: const [
               Text(
-                'voicebrain',
+                'Voicebrain',
                 style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontStyle: FontStyle.italic,
-                  fontSize: 26,
-                  letterSpacing: -0.4,
-                  color: Color(0xFFF6F2E6),
+                  fontSize: 29,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: Color(0xFFF7F3E6),
                 ),
               ),
-              SizedBox(width: 7),
+              SizedBox(width: 6),
               Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: StarLogo(size: 24, color: Color(0xFFEBC163)),
+                child: StarLogo(size: 21, color: Color(0xFFEBC163)),
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 17),
           const Text(
-            'Free for 3 days',
+            'FREE',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 40,
-              height: 1.12,
+              fontSize: 75,
+              height: 0.92,
               fontWeight: FontWeight.w800,
-              letterSpacing: -1.1,
-              color: Color(0xFFF8F4EA),
+              letterSpacing: -3,
+              color: Color(0xFFFBF7EA),
               shadows: [
                 Shadow(
                   color: Color(0x29000000),
                   blurRadius: 16,
-                  offset: Offset(0, 2),
+                  offset: Offset(0, 3),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 7),
           const Text(
-            'Turn on your\nsecond brain.',
+            'for 3 days',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 30,
-              height: 1.24,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
-              color: Color(0xFFF8F4EA),
+              fontSize: 13,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+              color: Color(0xADF6F2E8),
+            ),
+          ),
+          const SizedBox(height: 17),
+          const Text(
+            'Turn on your\nSecond brain.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 31,
+              height: 1.16,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+              color: Color(0xFFFBF7EA),
               shadows: [
                 Shadow(
                   color: Color(0x29000000),
                   blurRadius: 16,
-                  offset: Offset(0, 2),
+                  offset: Offset(0, 3),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          // 原来这里是 "Every recording…" 那行小字，改成引导页 1 会动的麦克风
-          SizedBox(
-            width: 108,
-            height: 108,
-            child: FittedBox(
-              fit: BoxFit.contain,
-              child: MicBadge(color: Color(0xFFE7F1E5)),
-            ),
-          ),
+          const SizedBox(height: 35),
+          _cta(),
         ],
       ),
     );
@@ -327,10 +333,10 @@ class _PaywallPageState extends State<PaywallPage> {
   Widget _sheet(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 13),
       decoration: const BoxDecoration(
         color: Color(0xFFFDFBF6),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         boxShadow: [
           // 阴影压淡一点，免得在青色渐变上压出一条深色横带
           BoxShadow(
@@ -346,23 +352,21 @@ class _PaywallPageState extends State<PaywallPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _planCard(PlanId.annual),
-            const SizedBox(height: 9),
+            const SizedBox(height: 8),
             _planCard(PlanId.weekly),
-            const SizedBox(height: 6),
-            _cta(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(
               _legalLine(),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 10,
-                height: 1.55,
+                fontSize: 9,
+                height: 1.6,
                 color: Color(0xFF8B8579),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -393,14 +397,14 @@ class _PaywallPageState extends State<PaywallPage> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: sel
-            ? const EdgeInsets.fromLTRB(14, 12, 14, 12)
-            : const EdgeInsets.fromLTRB(15, 13, 15, 13),
+            ? const EdgeInsets.fromLTRB(11, 9, 11, 9)
+            : const EdgeInsets.fromLTRB(11, 9, 11, 9),
         decoration: BoxDecoration(
           color: sel ? const Color(0xFFF1F8F2) : const Color(0xFFF6F2E9),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: sel ? const Color(0xFF3E8F5E) : const Color(0xFFE7E0D0),
-            width: sel ? 2 : 1.5,
+            width: sel ? 1.7 : 1.3,
           ),
         ),
         child: Row(
@@ -410,15 +414,15 @@ class _PaywallPageState extends State<PaywallPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(
-                    spacing: 5,
-                    runSpacing: 4,
+                    spacing: 4,
+                    runSpacing: 3,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         id.label,
                         style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
                           color: Color(0xFF16241F),
                         ),
@@ -427,18 +431,18 @@ class _PaywallPageState extends State<PaywallPage> {
                       _badge('Cancel anytime', ghost: true),
                     ],
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
                   Text(
                     subLine,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 10,
                       color: Color(0xFF807A6E),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             _priceBlock(id),
           ],
         ),
@@ -448,10 +452,10 @@ class _PaywallPageState extends State<PaywallPage> {
 
   Widget _badge(String text, {bool ghost = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: ghost ? const Color(0xFFFBE9B8) : const Color(0xFFCFE9D4),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(13),
         border: ghost
             ? Border.all(color: const Color(0xFFEED8A0))
             : null,
@@ -459,7 +463,7 @@ class _PaywallPageState extends State<PaywallPage> {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 9.5,
+          fontSize: 9,
           fontWeight: ghost ? FontWeight.w700 : FontWeight.w800,
           color: ghost ? const Color(0xFF87631A) : const Color(0xFF1E5B36),
         ),
@@ -475,7 +479,7 @@ class _PaywallPageState extends State<PaywallPage> {
       onTap: _buy,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        height: 66,
+        height: 47,
         width: double.infinity,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
@@ -484,12 +488,12 @@ class _PaywallPageState extends State<PaywallPage> {
             colors: [Color(0xFF1B4A3E), Color(0xFF123029), Color(0xFF0A1B17)],
             stops: [0.0, 0.45, 1.0],
           ),
-          borderRadius: BorderRadius.circular(33),
+          borderRadius: BorderRadius.circular(22),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x6B081A16),
-              blurRadius: 26,
-              offset: Offset(0, 10),
+              color: Color(0x66081A16),
+              blurRadius: 24,
+              offset: Offset(0, 8),
             ),
           ],
         ),
@@ -500,8 +504,8 @@ class _PaywallPageState extends State<PaywallPage> {
               child: Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
                   letterSpacing: 0.1,
                   color: Color(0xFFF6F2E6),
                 ),
@@ -510,10 +514,10 @@ class _PaywallPageState extends State<PaywallPage> {
             const Align(
               alignment: Alignment.centerRight,
               child: Padding(
-                padding: EdgeInsets.only(right: 26),
+                padding: EdgeInsets.only(right: 17),
                 child: Icon(
                   Icons.arrow_forward_rounded,
-                  size: 24,
+                  size: 21,
                   color: Color(0xFFEBF3EC),
                 ),
               ),
@@ -532,7 +536,7 @@ class _PaywallPageState extends State<PaywallPage> {
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Text(
           text,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF9C968A)),
+          style: const TextStyle(fontSize: 10, color: Color(0xFF9C968A)),
         ),
       ),
     );
