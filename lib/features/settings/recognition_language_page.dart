@@ -87,7 +87,7 @@ class _RecognitionLanguagePageState extends State<RecognitionLanguagePage> {
                     const SizedBox(width: 14),
                     const Expanded(
                       child: Text(
-                        '识别语言',
+                        'Recognition language',
                         style: TextStyle(
                           fontSize: 21,
                           height: 1.1,
@@ -103,7 +103,7 @@ class _RecognitionLanguagePageState extends State<RecognitionLanguagePage> {
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 10, 32, 0),
                 child: Text(
-                  '选择转写时使用的语言。默认跟随手机系统语言。',
+                  'Words are written down in this language. System follows your iPhone.',
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
@@ -127,7 +127,7 @@ class _RecognitionLanguagePageState extends State<RecognitionLanguagePage> {
                     style: const TextStyle(fontSize: 14.5, color: _ink),
                     decoration: const InputDecoration(
                       isDense: true,
-                      hintText: '搜索语言',
+                      hintText: 'Search language',
                       hintStyle:
                           TextStyle(fontSize: 14.5, color: Color(0xFFA6AFA5)),
                       prefixIcon:
@@ -153,7 +153,7 @@ class _RecognitionLanguagePageState extends State<RecognitionLanguagePage> {
                             _Card(
                               children: [
                                 _LanguageTile(
-                                  title: '跟随系统语言',
+                                  title: 'Follow system language',
                                   subtitle: SpeechLocaleStore.fullName(
                                       Platform.localeName),
                                   icon: Icons.phone_iphone_rounded,
@@ -185,7 +185,7 @@ class _RecognitionLanguagePageState extends State<RecognitionLanguagePage> {
                               padding: EdgeInsets.only(top: 28),
                               child: Center(
                                 child: Text(
-                                  '没有匹配的语言。',
+                                  'No language matches that search.',
                                   style:
                                       TextStyle(fontSize: 13, color: _muted),
                                 ),
@@ -195,8 +195,8 @@ class _RecognitionLanguagePageState extends State<RecognitionLanguagePage> {
                           const Padding(
                             padding: EdgeInsets.fromLTRB(6, 18, 6, 0),
                             child: Text(
-                              '列表来自这台设备的语音识别引擎。没有你要的语言时，'
-                              '把手机语言改成它，并保持「跟随系统语言」。',
+                              'The list comes from the speech engine on this device. If your language '
+                              'is missing, set the iPhone language to it and keep System selected.',
                               style: TextStyle(
                                 fontSize: 12,
                                 height: 1.5,
