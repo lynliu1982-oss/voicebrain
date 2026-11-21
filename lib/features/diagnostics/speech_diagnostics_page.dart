@@ -9,9 +9,13 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+
+import '../recorder/speech_analyzer_transcriber.dart'
+    show SpeechAnalyzerBridge, matchLocale;
 
 class SpeechDiagnosticsPage extends StatefulWidget {
   const SpeechDiagnosticsPage({super.key});
@@ -30,6 +34,43 @@ class _SpeechDiagnosticsPageState extends State<SpeechDiagnosticsPage> {
   List<LocaleName> _locales = const [];
   String _currentStatus = '-';
   String? _lastError;
+
+  /// 系统语言相关的真值（app 实际读到的，不是猜的）
+  String _sysLocale = '-';
+  List<String> _preferred = const [];
+  String _appMatch = '-';
+
+  @override
+  void initState() {
+    super.initState();
+    // 启动时读一次：Platform.localeName 是启动时缓存的，改系统语言后必须重启 App
+    _sysLocale = Platform.localeName;
+    _preferred = WidgetsBinding.instance.platformDispatcher.locales
+        .map((l) => l.toLanguageTag())
+        .toList();
+    _probeAppLocaleMatch();
+  }
+
+  /// 用 App 自己的匹配逻辑（apple_speech 支持列表 + matchLocale）算一次，
+  /// 看它到底给这个系统语言选了哪个 locale、或者为什么选不出来。
+  Future<void> _probeAppLocaleMatch() async {
+    try {
+      final bridge = SpeechAnalyzerBridge();
+      final supported = await bridge.locales();
+      if (supported.isEmpty) {
+        setState(() => _appMatch = 'App 侧语言列表为空（iOS 26 以下无此接口）');
+        return;
+      }
+      final r = matchLocale(systemLocale: _sysLocale, supported: supported);
+      setState(() {
+        _appMatch = r.ok
+            ? '选中 ${r.locale}（分数 ${r.score}：${r.reason}）'
+            : '匹配失败：${r.reason}';
+      });
+    } catch (e) {
+      setState(() => _appMatch = '探测异常：$e');
+    }
+  }
 
   @override
   void dispose() {
@@ -197,6 +238,14 @@ class _SpeechDiagnosticsPageState extends State<SpeechDiagnosticsPage> {
                     children: [
                       Text('初始化: ${_initOk ? "成功" : "未执行/失败"}',
                           style: const TextStyle(fontSize: 13)),
+                      Text('Platform.localeName: $_sysLocale',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text('preferredLanguages: ${_preferred.join(", ")}',
+                          style: const TextStyle(fontSize: 13)),
+                      Text('App 侧匹配: $_appMatch',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
                       Text('状态: $_currentStatus',
                           style: const TextStyle(fontSize: 13)),
                       Text('语言数: ${_locales.length}',
