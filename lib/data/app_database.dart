@@ -86,10 +86,15 @@ class AppDatabase {
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // 老用户升级：只加列，不动已有数据（绝不删用户录音）
+        // 注意：建表函数里后来补上的列（如 diary.writes、todos.location）已经随建表
+        // 一起存在，若这里再 ALTER 一次会报 duplicate column name，导致整库打不开。
+        // 所以统一用 _addColumnIfMissing 做幂等迁移。
         if (oldVersion < 2) {
-          await db.execute(
-            "ALTER TABLE $tableRecordings "
-            "ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
+          await _addColumnIfMissing(
+            db,
+            tableRecordings,
+            'tags',
+            "TEXT NOT NULL DEFAULT ''",
           );
         }
         if (oldVersion < 3) {
@@ -110,13 +115,19 @@ class AppDatabase {
           await _createDiary(db);
         }
         if (oldVersion < 8) {
-          await db.execute(
-            'ALTER TABLE $tableDiary ADD COLUMN writes INTEGER NOT NULL DEFAULT 0',
+          await _addColumnIfMissing(
+            db,
+            tableDiary,
+            'writes',
+            'INTEGER NOT NULL DEFAULT 0',
           );
         }
         if (oldVersion < 9) {
-          await db.execute(
-            "ALTER TABLE $tableTodos ADD COLUMN location TEXT NOT NULL DEFAULT ''",
+          await _addColumnIfMissing(
+            db,
+            tableTodos,
+            'location',
+            "TEXT NOT NULL DEFAULT ''",
           );
         }
         if (oldVersion < 10) {
@@ -124,6 +135,19 @@ class AppDatabase {
         }
       },
     );
+  }
+
+  /// 幂等加列：表里没有这一列时才执行 ALTER，避免 duplicate column name。
+  Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final info = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = info.any((row) => row['name'] == column);
+    if (exists) return;
+    await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
   }
 
   // ---------- 日记 ----------

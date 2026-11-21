@@ -14,7 +14,6 @@ import '../diagnostics/developer_tools_page.dart';
 import '../diagnostics/llm_log_page.dart';
 import '../onboarding/onboarding_replay.dart';
 import '../paywall/paywall_sheet.dart';
-import '../recorder/speech_locale.dart';
 import '../recorder/transcript_mode.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -31,9 +30,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// 识别文字显示模式（Instant / Balanced / Steady）
   TranscriptMode _mode = TranscriptModeStore.current;
-
-  /// 识别语言（跟系统 / 中文 / English）
-  SpeechLocaleMode _speechLocale = SpeechLocaleStore.current;
 
   /// 版本号暗门：连点计数与最后一次点击时间
   int _versionTaps = 0;
@@ -62,13 +58,6 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _loadPlan();
     _loadTranscriptMode();
-    _loadSpeechLocale();
-  }
-
-  Future<void> _loadSpeechLocale() async {
-    final m = await SpeechLocaleStore.load();
-    if (!mounted) return;
-    setState(() => _speechLocale = m);
   }
 
   Future<void> _loadTranscriptMode() async {
@@ -212,57 +201,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         await TranscriptModeStore.save(m);
                         if (!mounted) return;
                         setState(() => _mode = m);
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
-
-          // 识别语言（决定用哪套语音模型；跟系统时按系统语言匹配）
-          const SizedBox(height: 12),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Recognition language',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Which speech model transcribes your voice. If it is on '
-                    'System, the app follows your phone language — pick Chinese '
-                    'or English to keep it fixed when you change the system '
-                    'language.',
-                    style: TextStyle(fontSize: 12, color: scheme.outline),
-                  ),
-                  const SizedBox(height: 6),
-                  for (final m in SpeechLocaleMode.values)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: Text(
-                        m.label,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                      trailing: Icon(
-                        _speechLocale == m
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                        size: 20,
-                        color: _speechLocale == m
-                            ? scheme.primary
-                            : scheme.outline,
-                      ),
-                      onTap: () async {
-                        await SpeechLocaleStore.save(m);
-                        if (!mounted) return;
-                        setState(() => _speechLocale = m);
                       },
                     ),
                 ],
