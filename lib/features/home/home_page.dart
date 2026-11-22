@@ -133,6 +133,27 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// 左上角 logo 暗门：连点 7 下（每下间隔 1.2 秒内）进设置页
+  int _logoTaps = 0;
+  DateTime? _lastLogoTap;
+
+  void _onLogoTap() {
+    final now = DateTime.now();
+    final last = _lastLogoTap;
+    if (last != null &&
+        now.difference(last) > const Duration(milliseconds: 1200)) {
+      _logoTaps = 0;
+    }
+    _lastLogoTap = now;
+    _logoTaps++;
+    if (_logoTaps >= 7) {
+      _logoTaps = 0;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+      );
+    }
+  }
+
   /// 缺陷表里用户明确要求：不要自动无限下拉，底部给一个 More 按钮，
   /// 点一下再放 20 条出来（一次全铺出来会把手机卡死）。
   void _loadMore() {
@@ -587,7 +608,12 @@ class _HomePageState extends State<HomePage> {
         children: [
           Row(
             children: [
-              const AppIconLogo(size: 72),
+              // 左上角 logo：连点 7 下进设置页（暗门，界面上不显示齿轮）
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _onLogoTap,
+                child: const AppIconLogo(size: 72),
+              ),
               const SizedBox(width: 12),
               const SoundWaveBars(height: 26),
               const SizedBox(width: 12),
@@ -723,7 +749,7 @@ class _HomePageState extends State<HomePage> {
           const Divider(height: 1, thickness: 1, color: Color(0xFFE6E2D8)),
           const SizedBox(height: 6),
 
-          // 第 27 条：v9 放到小齿轮左边，齿轮在最右边
+          // 版本号（右边的小齿轮已去掉：改成连点左上角 logo 7 下进设置）
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -736,14 +762,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(width: 10),
-              IconButton(
-                tooltip: 'Settings',
-                icon: const Icon(Icons.settings_outlined,
-                    size: 20, color: _muted),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SettingsPage()),
-                ),
-              ),
             ],
           ),
         ],
