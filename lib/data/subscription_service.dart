@@ -111,6 +111,15 @@ class SubscriptionService {
     if (weeklyQuota != null) await p.setInt(_kServerLimit, weeklyQuota);
   }
 
+  /// 服务器报的"本周已用几次"直接覆盖本地计数。
+  /// 每次启动、回到前台时同步一次，界面数字就跟服务器对齐。
+  Future<void> applyServerUsage({required int used, int? limit}) async {
+    final p = await _p;
+    await p.setInt(_kAiUsed, used < 0 ? 0 : used);
+    await p.setString(_kQuotaWeek, _weekKey(DateTime.now()));
+    if (limit != null && limit > 0) await p.setInt(_kServerLimit, limit);
+  }
+
   /// App 启动时调用一次：记录首次启动时间（试用的起点）
   Future<void> init() async {
     await _ensureTrialStart();

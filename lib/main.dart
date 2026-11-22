@@ -15,6 +15,8 @@ Future<void> main() async {
   await SubscriptionService.instance.init();
   // 领设备令牌（拿不到就晚点再试，不影响启动）
   unawaited(RelayService.instance.ensureToken());
+  // 启动时跟服务器对一次本周已用次数
+  unawaited(RelayService.instance.refreshQuota());
   // 识别语言偏好（跟系统 / 中文 / English）
   await SpeechLocaleStore.load();
   // 内购：订阅购买结果流 + 拉商品（失败不影响启动，页面会显示原因）

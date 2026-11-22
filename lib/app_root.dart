@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/iap_service.dart';
+import 'data/relay_service.dart';
 import 'data/subscription_service.dart';
 import 'features/home/home_page.dart';
 import 'features/onboarding/onboarding_page.dart';
@@ -81,6 +82,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   Future<void> _onResume() async {
     if (_loading) return;
+    // 回到前台先跟服务器对一次次数，别拿着旧数字判断
+    await RelayService.instance.refreshQuota();
+    if (!mounted) return;
     if (_paywallOpen) return;
     final pro = await _isPro();
     if (!mounted) return;

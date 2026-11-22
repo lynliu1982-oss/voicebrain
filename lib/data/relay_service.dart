@@ -149,6 +149,48 @@ class RelayService {
     );
   }
 
+  /// 问服务器"本周已经用了几次"，拿回来覆盖本地数字。
+  ///
+  /// 服务器还没这个接口时返回 false，界面继续用本地估算。
+  Future<bool> refreshQuota() async {
+    final t = await ensureToken();
+    if (t == null) return false;
+    try {
+      final resp = await http.get(
+        Uri.parse('$baseUrl/v1/device/quota'),
+        headers: {'Authorization': 'Bearer $t'},
+      ).timeout(const Duration(seconds: 15));
+      if (resp.statusCode != 200) return false;
+      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+      if (decoded is! Map) return false;
+      final used = _pickInt(decoded, const ['used', 'used_week', 'count']);
+      if (used == null) return false;
+      final limit =
+          _pickInt(decoded, const ['limit', 'weekly_quota', 'quota']);
+      await SubscriptionService.instance.applyServerUsage(
+        used: used,
+        limit: limit,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('quota sync failed: $e');
+      return false;
+    }
+  }
+
+  static int? _pickInt(Map<dynamic, dynamic> j, List<String> keys) {
+    for (final k in keys) {
+      final v = j[k];
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      if (v is String) {
+        final n = int.tryParse(v);
+        if (n != null) return n;
+      }
+    }
+    return null;
+  }
+
   /// 把苹果的签名交易交给服务器验；成功则服务器记下这家是付费用户。
   ///
   /// 返回 null = 验过了；返回字符串 = 失败原因（给界面用）。
