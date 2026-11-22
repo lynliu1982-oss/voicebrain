@@ -17,6 +17,7 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'subscription_service.dart';
+import 'relay_service.dart';
 
 /// 两个套餐
 enum PlanId { annual, weekly }
@@ -61,6 +62,10 @@ class IapService extends ChangeNotifier {
         (id) => PlanId.values.any((p) => p.productId == id),
       );
       await SubscriptionService.instance.setPro(active);
+      if (active) {
+        // 有订阅就把签名交易交给中继验一次，让它那边也记成付费用户
+        unawaited(_verifyWithRelay());
+      }
       return active;
     } catch (e) {
       debugPrint('Entitlement check failed: $e');
@@ -230,6 +235,19 @@ class IapService extends ChangeNotifier {
     return null;
   }
 
+  /// 取当前有效订阅的签名交易，交给中继验签——服务器据此认"这个人是付费用户"
+  Future<void> _verifyWithRelay() async {
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      final jws = await _storeChannel.invokeMethod<String>('entitlementJWS');
+      if (jws == null || jws.isEmpty) return;
+      final err = await RelayService.instance.verifyApple(jws);
+      if (err != null) debugPrint('Apple verify failed: $err');
+    } catch (e) {
+      debugPrint('Apple verify error: $e');
+    }
+  }
+
   void _finish(bool v) {
     final c = _outcome;
     if (c != null && !c.isCompleted) c.complete(v);
@@ -244,6 +262,7 @@ class IapService extends ChangeNotifier {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           await SubscriptionService.instance.setPro(true);
+          unawaited(_verifyWithRelay());
           busy = false;
           _finish(true);
           notifyListeners();

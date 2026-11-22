@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'app_root.dart';
 import 'app_theme.dart';
 import 'data/iap_service.dart';
+import 'data/relay_service.dart';
 import 'data/subscription_service.dart';
 import 'features/recorder/speech_locale.dart';
 
@@ -12,6 +13,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 初始化试用起点与月度额度（本地）
   await SubscriptionService.instance.init();
+  // 领设备令牌（拿不到就晚点再试，不影响启动）
+  unawaited(RelayService.instance.ensureToken());
   // 识别语言偏好（跟系统 / 中文 / English）
   await SpeechLocaleStore.load();
   // 内购：订阅购买结果流 + 拉商品（失败不影响启动，页面会显示原因）

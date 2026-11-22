@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 
 import 'ai_config.dart';
 import '../data/app_database.dart';
+import '../data/relay_service.dart';
 
 /// 调用失败的原因分类（界面按这个给用户不同提示）
 enum AiErrorKind {
@@ -84,12 +85,14 @@ class AiClient {
     var status = 0;
 
     try {
+      // 身份凭证用服务器发的设备令牌；没领到才退回旧 key（过渡期）
+      final token = await RelayService.instance.ensureToken() ?? AiConfig.apiKey;
       final resp = await _client
           .post(
             Uri.parse(AiConfig.apiBaseUrl),
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer ${AiConfig.apiKey}',
+              'Authorization': 'Bearer $token',
             },
             body: jsonEncode(body),
           )
@@ -126,7 +129,8 @@ class AiClient {
         return content;
       }
 
-      throw _httpError(resp.statusCode);
+      final raw = utf8.decode(resp.bodyBytes, allowMalformed: true);
+      throw _httpError(resp.statusCode, raw);
     } on TimeoutException {
       sw.stop();
       _logCall(
@@ -294,7 +298,24 @@ class AiClient {
     }
   }
 
-  AiException _httpError(int statusCode) {
+  AiException _httpError(int statusCode, [String rawBody = '']) {
+    // 服务器会带错误码回来：quota_exceeded / trial_expired / unauthorized
+    final code = RelayService.errorCodeOf(rawBody);
+    if (code != null) {
+      switch (RelayService.classify(code)) {
+        case RelayDeny.quotaExceeded:
+          return const AiException(
+              AiErrorKind.rateLimit, 'Weekly AI quota used up.');
+        case RelayDeny.trialExpired:
+          return const AiException(
+              AiErrorKind.auth, 'Your 7-day free trial has ended.');
+        case RelayDeny.unauthorized:
+          return const AiException(
+              AiErrorKind.auth, 'Device not recognised, please reopen the app.');
+        case RelayDeny.other:
+          break;
+      }
+    }
     switch (statusCode) {
       case 401:
       case 403:

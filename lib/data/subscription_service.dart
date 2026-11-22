@@ -50,6 +50,11 @@ class SubscriptionService {
   static const _kAiUsed = 'ai_used';
   static const _kQuotaWeek = 'quota_week';
 
+  /// 服务器下发的口径（优先于本地）
+  static const _kServerTrialStart = 'server_trial_start';
+  static const _kServerTrialDays = 'server_trial_days';
+  static const _kServerLimit = 'server_weekly_limit';
+
   /// 测试用：把每周上限从 100 改成任意数字（只在开发者工具里挂入口）
   static const _kAiLimit = 'ai_limit_override';
 
@@ -93,6 +98,19 @@ class SubscriptionService {
     return now;
   }
 
+  /// 服务器下发的口径覆盖本地：试用起点、试用天数、每周额度。
+  /// 服务器是唯一账本，本地只用这些数字来显示。
+  Future<void> applyServerPolicy({
+    int? trialStartMs,
+    int? trialDays,
+    int? weeklyQuota,
+  }) async {
+    final p = await _p;
+    if (trialStartMs != null) await p.setInt(_kServerTrialStart, trialStartMs);
+    if (trialDays != null) await p.setInt(_kServerTrialDays, trialDays);
+    if (weeklyQuota != null) await p.setInt(_kServerLimit, weeklyQuota);
+  }
+
   /// App 启动时调用一次：记录首次启动时间（试用的起点）
   Future<void> init() async {
     await _ensureTrialStart();
@@ -100,8 +118,15 @@ class SubscriptionService {
     await _resetIfNewWeek();
   }
 
-  /// 试用结束时间
+  /// 试用结束时间。服务器给过起点就以服务器为准。
   Future<DateTime?> trialEndsAt() async {
+    final p = await _p;
+    final srvStart = p.getInt(_kServerTrialStart);
+    if (srvStart != null) {
+      final days = p.getInt(_kServerTrialDays) ?? AiConfig.trialDays;
+      return DateTime.fromMillisecondsSinceEpoch(srvStart)
+          .add(Duration(days: days));
+    }
     final start = await _ensureTrialStart();
     return DateTime.fromMillisecondsSinceEpoch(start)
         .add(const Duration(days: AiConfig.trialDays));
@@ -179,6 +204,9 @@ class SubscriptionService {
     final p = await _p;
     final v = p.getInt(_kAiLimit);
     if (v != null && v > 0) return v;
+    // 服务器下发的额度优先于代码里的常量
+    final srv = p.getInt(_kServerLimit);
+    if (srv != null && srv > 0) return srv;
     return AiConfig.aiWeeklyLimit;
   }
 
