@@ -111,7 +111,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
               ),
               const SizedBox(height: 18),
               Text(
-                widget.title ?? 'Free for 3 days',
+                widget.title ?? 'Free for 7 days',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 28,
@@ -244,11 +244,11 @@ class _PaywallSheetState extends State<PaywallSheet> {
   String _legal() {
     if (_selected == PlanId.annual) {
       final p = _iap.price(PlanId.annual) ?? '—';
-      return '3 days free, then $p per year. '
+      return '7 days free, then $p per year. '
           'Auto-renews yearly until cancelled.';
     }
     final p = _iap.price(PlanId.weekly) ?? '—';
-    return '3 days free, then $p per week. '
+    return '7 days free, then $p per week. '
         'Auto-renews weekly until cancelled.';
   }
 

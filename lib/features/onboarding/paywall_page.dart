@@ -126,11 +126,11 @@ class _PaywallPageState extends State<PaywallPage> {
     final annualPrice = _iap.price(PlanId.annual);
     if (_selected == PlanId.annual) {
       final p = annualPrice ?? 'the listed price';
-      return '3 days free, then $p per year. '
+      return '7 days free, then $p per year. '
           'Auto-renews yearly unless cancelled 24h before it ends.';
     }
     final weekly = _iap.price(PlanId.weekly) ?? 'the listed price';
-    return '3 days free, then $weekly per week. '
+    return '7 days free, then $weekly per week. '
         'Auto-renews weekly unless cancelled 24h before it ends.';
   }
 
@@ -246,7 +246,7 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
-  /// 顶部：品牌 → FREE → for 3 days → 标语 → 主按钮
+  /// 顶部：品牌 → FREE → for 7 days → 标语 → 主按钮
   /// 尺寸按 `付费墙-FREE版.html`（1170×2532，1pt = 3px）折算
   Widget _hero() {
     return Padding(
@@ -294,7 +294,7 @@ class _PaywallPageState extends State<PaywallPage> {
           ),
           const SizedBox(height: 7),
           const Text(
-            'for 3 days',
+            'for 7 days',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -427,7 +427,7 @@ class _PaywallPageState extends State<PaywallPage> {
                           color: Color(0xFF16241F),
                         ),
                       ),
-                      _badge('3 days free'),
+                      _badge('7 days free'),
                       _badge('Cancel anytime', ghost: true),
                     ],
                   ),

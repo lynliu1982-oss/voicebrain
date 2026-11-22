@@ -46,6 +46,6 @@ class AiConfig {
   /// 额度：AI Key Points 与 AI 大脑共用一个每周额度
   static const aiWeeklyLimit = 100;
 
-  /// 试用天数（与商店后台 Introductory Offer 的 3 天对齐）
-  static const trialDays = 3;
+  /// 试用天数（与商店后台 Introductory Offer 的 7 天对齐）
+  static const trialDays = 7;
 }
