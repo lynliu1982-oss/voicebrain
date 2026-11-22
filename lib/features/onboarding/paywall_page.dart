@@ -572,14 +572,14 @@ class _PaywallPageState extends State<PaywallPage> {
           gradient: const LinearGradient(
             begin: Alignment(-1, 0),
             end: Alignment(1, 0),
-            colors: [Color(0xFF1B4A3E), Color(0xFF123029), Color(0xFF0A1B17)],
+            colors: [Color(0xFFF7DEA1), Color(0xFFEBC163), Color(0xFFDCA84B)],
             stops: [0.0, 0.45, 1.0],
           ),
           borderRadius: BorderRadius.circular(22),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x66081A16),
-              blurRadius: 24,
+              color: Color(0x44B98A2E),
+              blurRadius: 22,
               offset: Offset(0, 8),
             ),
           ],
@@ -594,7 +594,7 @@ class _PaywallPageState extends State<PaywallPage> {
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.1,
-                  color: Color(0xFFF6F2E6),
+                  color: Color(0xFF2A2318),
                 ),
               ),
             ),
@@ -605,7 +605,7 @@ class _PaywallPageState extends State<PaywallPage> {
                 child: Icon(
                   Icons.arrow_forward_rounded,
                   size: 21,
-                  color: Color(0xFFEBF3EC),
+                  color: Color(0xFF2A2318),
                 ),
               ),
             ),
