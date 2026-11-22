@@ -69,7 +69,6 @@ class AskJobCenter extends ChangeNotifier {
       // ④ 只把问题 + 这几段发给模型
       final answer = await _qa.answerWithSnippets(q, snippets);
       await _saveHistory(q, answer.answer, notFound: answer.notFound);
-      await SubscriptionService.instance.consumeAsk();
 
       result = answer;
       busy = false;
@@ -152,10 +151,8 @@ class SummaryJobCenter extends ChangeNotifier {
       ..error = null;
     notifyListeners();
 
-    final svc = SubscriptionService.instance;
     try {
       final draft = await _qa.summarize(recording.text);
-      await svc.consumeSummary();
 
       // 缺陷表要求：要点归纳里要有标题和原文时间，不复述原文
       final stamp = RecordingRepository.defaultTitle(recording.recordedAt);

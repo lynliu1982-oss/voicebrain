@@ -67,11 +67,14 @@ class DeveloperToolsPage extends StatelessWidget {
               trailing: const Icon(Icons.refresh),
               onTap: () async {
                 await SubscriptionService.instance.resetWeeklyQuota();
-                final left = await SubscriptionService.instance.aiRemaining();
+                final left =
+                    await SubscriptionService.instance.aiRemaining();
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('AI quota reset — $left left this week'),
+                    content: Text(left == null
+                        ? 'AI quota reset — usage syncing'
+                        : 'AI quota reset — $left left this week'),
                   ),
                 );
               },
@@ -151,7 +154,8 @@ class _QuotaTesterState extends State<_QuotaTester> {
     final left = await SubscriptionService.instance.aiRemaining();
     if (!mounted) return;
     setState(() {
-      _msg = '$prefix  ·  limit $limit/week, $left left';
+      _msg = '$prefix  ·  limit $limit/week, '
+          '${left == null ? "usage not synced" : "$left left"}';
     });
   }
 

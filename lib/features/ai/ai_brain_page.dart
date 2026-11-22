@@ -33,7 +33,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
   /// 任务挂在单例上，页面退出不会中断（见 ai_jobs.dart）
   final _jobs = AskJobCenter.instance;
 
-  int _askRemaining = 0;
+  int? _askRemaining;
   bool _canUse = false;
 
   /// 第 22 条：问过的历史，由新到旧，卡片罗列在页内
@@ -162,7 +162,11 @@ class _AiBrainPageState extends State<AiBrainPage> {
             padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Text(
-                _canUse ? '$_askRemaining left this week' : 'Not subscribed',
+                _canUse
+                    ? (_askRemaining == null
+                        ? 'Quota syncing'
+                        : '$_askRemaining left this week')
+                    : 'Not subscribed',
                 style: TextStyle(
                   fontSize: 12,
                   color: _canUse ? scheme.onSurfaceVariant : scheme.error,

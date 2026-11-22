@@ -55,6 +55,11 @@ class SubscriptionService {
   static const _kServerTrialDays = 'server_trial_days';
   static const _kServerLimit = 'server_weekly_limit';
 
+  /// 服务器报的本周已用次数，以及这组数字属于哪一周。
+  /// 本地不再自己数次数，这里是唯一来源；没有数字就显示"同步中"。
+  static const _kServerUsed = 'server_used';
+  static const _kServerUsedWeek = 'server_used_week';
+
   /// 测试用：把每周上限从 100 改成任意数字（只在开发者工具里挂入口）
   static const _kAiLimit = 'ai_limit_override';
 
@@ -111,13 +116,22 @@ class SubscriptionService {
     if (weeklyQuota != null) await p.setInt(_kServerLimit, weeklyQuota);
   }
 
-  /// 服务器报的"本周已用几次"直接覆盖本地计数。
+  /// 服务器报的"本周已用几次"直接落盘。
   /// 每次启动、回到前台时同步一次，界面数字就跟服务器对齐。
+  /// 本地不参与计数，服务器没给数字就一直显示同步中。
   Future<void> applyServerUsage({required int used, int? limit}) async {
     final p = await _p;
-    await p.setInt(_kAiUsed, used < 0 ? 0 : used);
-    await p.setString(_kQuotaWeek, _weekKey(DateTime.now()));
+    await p.setInt(_kServerUsed, used < 0 ? 0 : used);
+    await p.setString(_kServerUsedWeek, _weekKey(DateTime.now()));
     if (limit != null && limit > 0) await p.setInt(_kServerLimit, limit);
+  }
+
+  /// 本周服务器账上的已用次数；这周还没同步到就返回 null。
+  Future<int?> serverUsedThisWeek() async {
+    await _resetIfNewWeek();
+    final p = await _p;
+    if (p.getString(_kServerUsedWeek) != _weekKey(DateTime.now())) return null;
+    return p.getInt(_kServerUsed);
   }
 
   /// App 启动时调用一次：记录首次启动时间（试用的起点）
@@ -197,7 +211,11 @@ class SubscriptionService {
     final saved = p.getString(_kQuotaWeek);
     if (saved != nowKey) {
       await p.setString(_kQuotaWeek, nowKey);
+      // 旧的本地计数只用来清掉，不再参与任何计算
       await p.setInt(_kAiUsed, 0);
+      // 新的一周，服务器数字也要重新拉一次
+      await p.remove(_kServerUsed);
+      await p.remove(_kServerUsedWeek);
     }
   }
 
@@ -229,24 +247,26 @@ class SubscriptionService {
     }
   }
 
-  /// AI 每周还剩多少次（问答和要点归纳共用）
-  Future<int> aiRemaining() async {
-    await _resetIfNewWeek();
+  /// AI 每周还剩多少次（问答和要点归纳共用）。
+  ///
+  /// 只认服务器报的数字。服务器还没给这周的数就返回 null，
+  /// 界面显示"正在同步"，不自己编一个数出来。
+  Future<int?> aiRemaining() async {
     final s = await status();
     if (s == PlanStatus.free) return 0;
 
-    final p = await _p;
+    final used = await serverUsedThisWeek();
+    if (used == null) return null;
     final limit = await weeklyLimit();
-    final used = p.getInt(_kAiUsed) ?? 0;
     // 试用期给和付费一样的额度
     return (limit - used).clamp(0, limit);
   }
 
   /// 问答剩余次数（与要点归纳共用同一个池）
-  Future<int> askRemaining() => aiRemaining();
+  Future<int?> askRemaining() => aiRemaining();
 
   /// 要点归纳剩余次数（与问答共用同一个池）
-  Future<int> summaryRemaining() => aiRemaining();
+  Future<int?> summaryRemaining() => aiRemaining();
 
   /// 问答前的额度检查
   Future<QuotaCheck> checkAsk() => checkAi();
@@ -254,20 +274,15 @@ class SubscriptionService {
   /// 要点归纳前的额度检查
   Future<QuotaCheck> checkSummary() => checkAi();
 
-  /// 本周已经用掉的次数（跨周自动清零）
-  Future<int> _usedThisWeek() async {
-    await _resetIfNewWeek();
-    final p = await _p;
-    return p.getInt(_kAiUsed) ?? 0;
-  }
-
   /// 两个 AI 功能共用的检查。顺序固定，跟服务器口径一致：
-  /// 1) 本周次数用满 → 先报额度（付费用户也走这条，提示才对）
+  /// 1) 服务器已报本周次数用满 → 先报额度（付费用户也走这条，提示才对）
   /// 2) 没有有效订阅且 7 天试用已过 → 报试用过期
+  /// 数字还没同步到时不再本地拦人，让请求直接打到服务器，
+  /// 超额由服务器返回额度用完，客户端只负责显示提示。
   Future<QuotaCheck> checkAi() async {
-    final used = await _usedThisWeek();
+    final used = await serverUsedThisWeek();
     final limit = await weeklyLimit();
-    if (used >= limit) {
+    if (used != null && used >= limit) {
       final date = await resetDateLabel();
       return QuotaCheck.denied(
         'Weekly AI quota used up ($limit). Resets on $date.',
@@ -284,16 +299,6 @@ class SubscriptionService {
     return const QuotaCheck.allowed();
   }
 
-  /// 用掉一次 AI 额度（问答、要点归纳都调这一个）
-  Future<void> consumeAi() async {
-    final p = await _p;
-    await p.setInt(_kAiUsed, (p.getInt(_kAiUsed) ?? 0) + 1);
-  }
-
-  Future<void> consumeAsk() => consumeAi();
-
-  Future<void> consumeSummary() => consumeAi();
-
   /// 把本周 AI 额度清零（只在带 DEV_TOOLS 的测试包里挂入口）。
   ///
   /// 注意：这个方法本身不判断构建类型，入口在 DeveloperToolsPage，
@@ -302,6 +307,8 @@ class SubscriptionService {
     final p = await _p;
     await p.setInt(_kAiUsed, 0);
     await p.setString(_kQuotaWeek, _weekKey(DateTime.now()));
+    await p.setInt(_kServerUsed, 0);
+    await p.setString(_kServerUsedWeek, _weekKey(DateTime.now()));
   }
 
   /// 内购回调写入：购买 / 恢复成功时置为已订阅

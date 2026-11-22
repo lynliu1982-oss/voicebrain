@@ -26,7 +26,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   String _planLabel = '';
-  int _askLeft = 0;
+  int? _askLeft;
   bool _showQuota = false;
 
   /// 识别文字显示模式（Instant / Balanced / Steady）
@@ -119,8 +119,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (_showQuota) ...[
                     const SizedBox(height: 4),
                     Text(
-                        'This week: $_askLeft AI actions left '
-                        '(key points + Ask AI + diary share 100)',
+                        _askLeft == null
+                            ? 'This week: syncing with server '
+                                '(key points + Ask AI + diary share 100)'
+                            : 'This week: $_askLeft AI actions left '
+                                '(key points + Ask AI + diary share 100)',
                         style:
                             TextStyle(fontSize: 12, color: scheme.outline)),
                   ],
