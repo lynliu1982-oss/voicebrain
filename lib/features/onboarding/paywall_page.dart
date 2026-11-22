@@ -485,13 +485,13 @@ class _PaywallPageState extends State<PaywallPage> {
                         id.label,
                         style: const TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                          color: Color(0xFF16241F),
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -0.2,
+                          color: Color(0xFF7C837E),
                         ),
                       ),
                       _badge('7 days free'),
-                      _badge('Cancel anytime', ghost: true),
+                      _badge('Cancel anytime'),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -513,23 +513,14 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
-  Widget _badge(String text, {bool ghost = false}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(
-        color: ghost ? const Color(0xFFFBE9B8) : const Color(0xFFCFE9D4),
-        borderRadius: BorderRadius.circular(13),
-        border: ghost
-            ? Border.all(color: const Color(0xFFEED8A0))
-            : null,
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: ghost ? FontWeight.w700 : FontWeight.w800,
-          color: ghost ? const Color(0xFF87631A) : const Color(0xFF1E5B36),
-        ),
+  /// 小标签不再上色块，只留一行灰字
+  Widget _badge(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 9,
+        fontWeight: FontWeight.w500,
+        color: Color(0xFF9AA09C),
       ),
     );
   }
