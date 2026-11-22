@@ -306,6 +306,43 @@ class SpeechAnalyzerBridge {
 
   static const _channel = MethodChannel('voicebrain/speech_analyzer');
   static const _events = EventChannel('voicebrain/speech_analyzer/text');
+  static const _assetEvents = EventChannel('voicebrain/speech_analyzer/assets');
+
+  /// 语言资源（离线识别包）准备进度流。
+  ///
+  /// 事件形如 {phase: checking|downloading|ready|failed, fraction: 0~1}
+  Stream<Map<String, dynamic>> assetProgressStream() {
+    if (!Platform.isIOS) return const Stream.empty();
+    return _assetEvents.receiveBroadcastStream().map((e) {
+      if (e is Map) return e.map((k, v) => MapEntry('$k', v));
+      return <String, dynamic>{};
+    });
+  }
+
+  /// 【只读】这个语言包装了没有。不触发下载。
+  Future<bool> assetInstalled(String localeId) async {
+    if (!Platform.isIOS) return true;
+    try {
+      final map =
+          await _channel.invokeMapMethod<String, dynamic>('assetStatus',
+              {'locale': localeId});
+      return (map?['installed'] as bool?) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 确保语言资源就绪：已装直接返回，没装才下载（全局只有一个下载任务）。
+  Future<bool> prepareAssets(String localeId) async {
+    if (!Platform.isIOS) return true;
+    try {
+      final r = await _channel
+          .invokeMethod<String>('prepareAssets', {'locale': localeId});
+      return r == 'ready';
+    } catch (_) {
+      return false;
+    }
+  }
 
   StreamSubscription<dynamic>? _sub;
   final _controller = StreamController<LiveTranscript>.broadcast();

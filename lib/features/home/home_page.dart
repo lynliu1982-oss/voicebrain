@@ -28,6 +28,7 @@ import '../diary/diary_page.dart';
 import '../onboarding/mic_badge.dart';
 import '../paywall/ai_gate.dart';
 import '../recorder/recording_page.dart';
+import '../recorder/speech_asset_service.dart';
 import '../settings/recognition_language_page.dart';
 import '../settings/settings_page.dart';
 import '../todo/todo_page.dart';
@@ -114,6 +115,8 @@ class _HomePageState extends State<HomePage> {
     _model.bootstrap();
     _loadTagDefs();
     _loadPro();
+    // 冷启动就判定离线语音识别包装没装；没装立刻后台下，别等到按录音那一刻
+    unawaited(SpeechAssetService.instance.start());
   }
 
   /// 是否已付费：决定右上角订阅标签显不显示（付费用户不显示）
@@ -189,7 +192,15 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// 点麦克风 → 直接进录音页并立刻开始录，不弹任何确认
+  ///
+  /// 唯一例外：离线语音识别包还没装好。这时候进录音页只会白录一段空音频，
+  /// 所以先弹进度框挡住，装完才放行。
   Future<void> _openRecorder() async {
+    final ready = await SpeechAssetService.instance.ensureReadyForRecording(
+      context,
+    );
+    if (!ready || !mounted) return;
+
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => const RecordingPage(autoStart: true),

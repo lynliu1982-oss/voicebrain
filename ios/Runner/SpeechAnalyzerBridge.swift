@@ -51,6 +51,14 @@ final class SpeechAnalyzerBridge: NSObject {
   private var resultsTask: Task<Void, Never>?
   private var converter: AVAudioConverter?
 
+  // 语言资源（离线识别包）准备状态（Dart 侧读这个）
+  /// 宿主页面：把进度推给 Dart 的独立事件通道
+  private let assetEvents = SpeechAssetStreamHandler()
+  /// 正在进行的安装任务。重复调用复用同一个任务，绝不重复下载
+  private var assetTask: Task<Void, Error>?
+  /// 进度轮询定时器（Foundation Progress 只有拉取式，没有回调）
+  private var assetProgressTimer: Timer?
+
   // 实时文本（Dart 侧读这个）
   private var volatileText = ""
   private var finalizedText = ""
@@ -352,6 +360,13 @@ final class SpeechAnalyzerBridge: NSObject {
       binaryMessenger: messenger
     )
     events.setStreamHandler(self)
+
+    // 语言资源准备进度（checking / downloading / ready / failed + 0~1 的进度）
+    let assetChannel = FlutterEventChannel(
+      name: "\(channelName)/assets",
+      binaryMessenger: messenger
+    )
+    assetChannel.setStreamHandler(assetEvents)
   }
 
   // ─────────────────────────── 方法分发 ───────────────────────────
@@ -499,6 +514,25 @@ final class SpeechAnalyzerBridge: NSObject {
     case "localeAuditLog":
       // 【诊断专用·只读】取回每次申请的预留快照记录
       result(localeAuditLog)
+
+    case "assetStatus":
+      // 【只读】这个语言包到底装了没有。不下载、不安装、不预留。
+      let localeId = (args["locale"] as? String) ?? ""
+      Task { @MainActor in
+        let installed = await SpeechTranscriber.installedLocales
+        let ok = installed.contains { self.sameLocale($0.identifier, localeId) }
+        result([
+          "locale": localeId,
+          "installed": ok,
+          "installedIds": installed.map { $0.identifier },
+        ])
+      }
+
+    case "prepareAssets":
+      // 装了就直接返回 ready（绝不重复下载）；没装才发起苹果规定的安装流程，
+      // 进度经 voicebrain/speech_analyzer/assets 通道推给 Dart。
+      let localeId = (args["locale"] as? String) ?? ""
+      ensureAssetsReady(localeId: localeId, result: result)
 
     case "requestPermission":
       requestSpeechPermission { granted in result(granted) }
@@ -1203,6 +1237,145 @@ final class SpeechAnalyzerBridge: NSObject {
     finishedAudio = true
     finalizedText = ""
     volatileText = ""
+  }
+
+  // ──────────────────── 离线识别包（语言资源）准备 ────────────────────
+  //
+  // 为什么要有这一套：SpeechTranscriber 的中文模型不是系统听写那份，
+  // 必须由 App 自己经 AssetInventory 下载（几百兆）。本工程以前是
+  // 「按下录音那一刻才申请下载」，结果是首次录音时麦克风已经停了、
+  // 却在干等下载，那段话直接丢了。
+  //
+  // 现在的约定：
+  //   1) 冷启动就查一次、没装才开始下（装了立刻返回，绝不重复下载）
+  //   2) 下载过程中的进度经事件通道推给 Dart，界面显示进度条并挡住录音
+  //   3) 同一个安装任务全局只有一个，重复调用复用，不会并发下两份
+
+  private func emitAsset(_ payload: [String: Any]) {
+    DispatchQueue.main.async { [weak self] in
+      self?.assetEvents.sink?(payload)
+    }
+  }
+
+  private func ensureAssetsReady(localeId: String, result: @escaping FlutterResult) {
+    Task { @MainActor in
+      // 已经在装了：等同一个任务，不另起一份
+      if let inFlight = self.assetTask {
+        do {
+          try await inFlight.value
+          result("ready")
+        } catch {
+          result(self.assetFailure(error))
+        }
+        return
+      }
+
+      let work = Task { try await self.runAssetInstall(localeId: localeId) }
+      self.assetTask = work
+      do {
+        try await work.value
+        self.assetTask = nil
+        result("ready")
+      } catch {
+        self.assetTask = nil
+        self.emitAsset(["phase": "failed", "fraction": 0.0, "detail": "\(error)"])
+        result(self.assetFailure(error))
+      }
+    }
+  }
+
+  private func assetFailure(_ error: Error) -> FlutterError {
+    FlutterError(
+      code: "asset_failed",
+      message: "离线语音识别包下载失败：\(error.localizedDescription)",
+      details: "\(error)"
+    )
+  }
+
+  private func runAssetInstall(localeId: String) async throws {
+    rlog("[ASSET] 开始检查语言资源：\(localeId)")
+
+    // ① 先查已装：装了就到此为止，不发起任何下载
+    let installed = await SpeechTranscriber.installedLocales
+    if installed.contains(where: { sameLocale($0.identifier, localeId) }) {
+      rlog("[ASSET] 已安装，跳过下载")
+      emitAsset(["phase": "ready", "fraction": 1.0, "source": "installed"])
+      return
+    }
+
+    emitAsset(["phase": "checking", "fraction": 0.0, "source": "none"])
+
+    // ② 没装：走苹果唯一指定的安装入口
+    let locale = Locale(identifier: localeId)
+    let transcriber = SpeechTranscriber(
+      locale: locale,
+      transcriptionOptions: [],
+      reportingOptions: [],
+      attributeOptions: []
+    )
+    let supported = await SpeechTranscriber.supportedLocales
+    guard supported.contains(where: { sameLocale($0.identifier, localeId) }) else {
+      throw NSError(
+        domain: "voicebrain.speech", code: -2,
+        userInfo: [NSLocalizedDescriptionKey: "这台设备不支持 \(localeId) 的端侧识别"]
+      )
+    }
+
+    guard let request = try await AssetInventory.assetInstallationRequest(
+      supporting: [transcriber]
+    ) else {
+      // 返回 nil 表示苹果认为本机已就绪，无需下载
+      rlog("[ASSET] 苹果判定无需下载，直接可用")
+      emitAsset(["phase": "ready", "fraction": 1.0, "source": "installed"])
+      return
+    }
+
+    noteReserved(localeId)
+    let progress = request.progress
+    rlog("[ASSET] 需要下载，总大小 \(progress.totalUnitCount) 单位")
+
+    emitAsset([
+      "phase": "downloading",
+      "fraction": progress.fractionCompleted,
+      "source": "download",
+      "totalUnits": progress.totalUnitCount,
+    ])
+    assetProgressTimer?.invalidate()
+    assetProgressTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+      self?.emitAsset([
+        "phase": "downloading",
+        "fraction": progress.fractionCompleted,
+        "source": "download",
+        "totalUnits": progress.totalUnitCount,
+      ])
+    }
+    defer {
+      assetProgressTimer?.invalidate()
+      assetProgressTimer = nil
+    }
+
+    try await request.downloadAndInstall()
+    rlog("[ASSET] ✅ 下载安装完成")
+    emitAsset(["phase": "ready", "fraction": 1.0, "source": "download"])
+  }
+}
+
+/// 语言资源进度的事件宿主。单独一个对象，避免和实时文字通道抢 sink。
+@available(iOS 26.0, *)
+final class SpeechAssetStreamHandler: NSObject, FlutterStreamHandler {
+  var sink: FlutterEventSink?
+
+  func onListen(
+    withArguments arguments: Any?,
+    eventSink events: @escaping FlutterEventSink
+  ) -> FlutterError? {
+    sink = events
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    sink = nil
+    return nil
   }
 }
 
