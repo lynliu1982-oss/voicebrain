@@ -74,5 +74,124 @@ final class StoreKitBridge {
     ) {
       StoreKitBridge.register(with: storeRegistrar.messenger())
     }
+
+    // 待办写入系统日历（EventKit）：用户点按钮才调用
+    if let calendarRegistrar = engineBridge.pluginRegistry.registrar(
+      forPlugin: "VoiceBrainCalendar"
+    ) {
+      CalendarBridge.shared.register(with: calendarRegistrar.messenger())
+    }
+  }
+}
+
+import EventKit
+import Flutter
+import UIKit
+
+/// 把待办写进系统日历（用户点按钮才写，默认不写）。
+///
+/// 只申请「写入」权限（iOS 17+ 的 write-only），不读用户已有日程，
+/// 免得碰隐私。写入目标用系统默认日历，用户可在日历 App 里自己删。
+final class CalendarBridge {
+  static let shared = CalendarBridge()
+  private let store = EKEventStore()
+  private var registered = false
+
+  func register(with messenger: FlutterBinaryMessenger) {
+    guard !registered else { return }
+    registered = true
+
+    let channel = FlutterMethodChannel(
+      name: "voicebrain/calendar",
+      binaryMessenger: messenger
+    )
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return }
+      switch call.method {
+      case "addEvent":
+        let args = call.arguments as? [String: Any] ?? [:]
+        let title = (args["title"] as? String) ?? ""
+        let notes = (args["notes"] as? String) ?? ""
+        let startMs = (args["startMs"] as? NSNumber)?.int64Value ?? 0
+        self.addEvent(title: title, notes: notes, startMs: startMs, result: result)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func addEvent(
+    title: String,
+    notes: String,
+    startMs: Int64,
+    result: @escaping FlutterResult
+  ) {
+    requestWriteAccess { granted in
+      guard granted else {
+        result("denied")
+        return
+      }
+      guard let calendar = self.store.defaultCalendarForNewEvents else {
+        result("no_calendar")
+        return
+      }
+
+      let event = EKEvent(eventStore: self.store)
+      event.calendar = calendar
+      event.title = title
+      if !notes.isEmpty { event.notes = notes }
+
+      let start: Date
+      if startMs > 0 {
+        start = Date(timeIntervalSince1970: Double(startMs) / 1000.0)
+      } else {
+        // 没填时间：默认排在下一个整点
+        let now = Date()
+        let cal = Calendar.current
+        start = cal.date(
+          bySetting: .minute, value: 0,
+          of: now.addingTimeInterval(3600)
+        ) ?? now.addingTimeInterval(3600)
+      }
+      event.startDate = start
+      // 待办默认 1 小时，用户可以事后在日历里改
+      event.endDate = start.addingTimeInterval(3600)
+      // 提前 10 分钟提醒，待办本来就该有人提醒
+      event.addAlarm(EKAlarm(relativeOffset: -600))
+
+      do {
+        try self.store.save(event, span: .thisEvent, commit: true)
+        result("added")
+      } catch {
+        result("failed")
+      }
+    }
+  }
+
+  private func requestWriteAccess(completion: @escaping (Bool) -> Void) {
+    let status = EKEventStore.authorizationStatus(for: .event)
+    if #available(iOS 17.0, *) {
+      switch status {
+      case .fullAccess, .writeOnly:
+        completion(true)
+      case .denied, .restricted:
+        completion(false)
+      default:
+        store.requestWriteOnlyAccessToEvents { granted, _ in
+          DispatchQueue.main.async { completion(granted) }
+        }
+      }
+    } else {
+      switch status {
+      case .authorized:
+        completion(true)
+      case .denied, .restricted:
+        completion(false)
+      default:
+        store.requestAccess(to: .event) { granted, _ in
+          DispatchQueue.main.async { completion(granted) }
+        }
+      }
+    }
   }
 }
