@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'ai_config.dart';
 import '../data/app_database.dart';
 import '../data/relay_service.dart';
+import '../features/legal/ai_consent.dart';
 
 /// 调用失败的原因分类（界面按这个给用户不同提示）
 enum AiErrorKind {
@@ -76,6 +77,15 @@ class AiClient {
     double? temperature,
     String tag = 'chat',
   }) async {
+    // 最后一道闸：用户关掉 AI 数据共享后，这里直接不发请求。
+    // 上层每个入口都会先问一次，这里再兜一层，保证任何路径都发不出去。
+    if (!await AiConsent.granted()) {
+      throw const AiException(
+        AiErrorKind.auth,
+        'AI data sharing is off. Turn it on in Settings → AI data sharing.',
+      );
+    }
+
     final body = buildBody(
       messages,
       jsonMode: jsonMode,

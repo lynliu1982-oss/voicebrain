@@ -69,14 +69,15 @@ For any privacy question, contact: $kContactEmail
 - Recordings: the audio files you record are saved in the app's own storage on your device.
 - Transcripts, notes, key points, to-dos and diary entries: saved in a local database on your device.
 - AI request history (the prompt text sent and the answer returned): also saved in that local database so you can review it.
-- Subscription state and usage counters: saved in the app's local preferences.
+- Subscription state and the weekly AI usage count reported by our server: saved in the app's local preferences.
 We do not operate a user account system. Your library is never uploaded to us as a whole.
 
 3. When data leaves your device
 The app only sends data off the device when you use a feature that needs it:
 - Speech recognition. Recording is transcribed on your device with Apple's on-device speech framework. The quick voice search on the home screen also uses Apple's speech recognition; if your device or language cannot run it on device, Apple may process that short clip on its servers under Apple's privacy policy. We never send audio to our own servers.
+- Device token and AI usage count. On first launch the app asks our server for a random device token. The token is stored in the iOS Keychain on your device and in a database on our server. It is used only to authenticate your AI requests and to count how many AI requests you make each week (100 per week, resetting Monday). It contains no personal information, is not derived from your Apple ID, and cannot be used to identify you. Our server keeps this token, its trial start date and its weekly counter until you ask us to delete them (see Retention below); old records are not cleared automatically.
 - AI answers, key points and diary. Only the text of the notes involved (never the audio) is sent over HTTPS to a server operated by the developer, which forwards it to our AI provider, DeepSeek, solely to produce the result you asked for. We do not store your text on that server after the request completes. DeepSeek's handling of API data is described in DeepSeek's privacy policy (https://platform.deepseek.com). We do not use your notes for advertising or to build a profile of you.
-- Purchases. Handled by Apple. We never see or store your payment details. Apple tells us only whether a subscription is active.
+- Purchases. Handled by Apple; we never see or store your payment details. When you buy or restore a subscription, the app sends the signed App Store transaction to our server, which checks Apple's signature and keeps only the transaction identifier and the subscription's expiry date. That record is used to confirm your subscription is active (and to skip the 7-day trial limit) and stays on our server until you ask us to delete it.
 
 AI features stay switched off until you agree to this sharing in the app, and you can turn them off at any time in Settings → AI data sharing. With it off, nothing is sent to DeepSeek.
 
@@ -87,6 +88,8 @@ AI features stay switched off until you agree to this sharing in the app, and yo
 
 5. Retention and deletion
 Your recordings, notes and AI request history stay on your device until you delete them in the app. Deleting a note removes its audio and text. Deleting the app removes everything the app stored, including your library and the local AI request history.
+
+On our server we keep only: the random device token, its trial start date, its weekly AI usage count, and — if you subscribed — the App Store transaction identifier and expiry date. None of these contain your notes. They are not removed automatically; email us at the address below and we will delete the record for your device.
 
 6. Children
 The app is not directed to children under 13, and we do not knowingly collect data from them.
