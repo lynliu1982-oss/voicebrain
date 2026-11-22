@@ -457,42 +457,54 @@ class _PaywallPageState extends State<PaywallPage> {
     return GestureDetector(
       onTap: () => setState(() => _selected = id),
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: sel
-            ? const EdgeInsets.fromLTRB(11, 9, 11, 9)
-            : const EdgeInsets.fromLTRB(11, 9, 11, 9),
-        decoration: BoxDecoration(
-          color: sel ? const Color(0xFFF1F8F2) : const Color(0xFFF6F2E9),
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(
-            color: sel ? const Color(0xFF3E8F5E) : const Color(0xFFE7E0D0),
-            width: sel ? 1.7 : 1.3,
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
         child: Row(
           children: [
+            _radio(sel),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 3,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        id.label,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.2,
-                          color: Color(0xFF7C837E),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: id.label,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.2,
+                            color: Color(0xFF7C837E),
+                          ),
                         ),
-                      ),
-                      _badge('7 days free'),
-                      _badge('Cancel anytime'),
-                    ],
+                        const TextSpan(
+                          text: '   ',
+                          style: TextStyle(fontSize: 15),
+                        ),
+                        TextSpan(
+                          text: '7 days free',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF9AA09C),
+                          ),
+                        ),
+                        const TextSpan(
+                          text: '  ',
+                          style: TextStyle(fontSize: 9),
+                        ),
+                        TextSpan(
+                          text: 'Cancel anytime',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF9AA09C),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -513,17 +525,34 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
-  /// 小标签不再上色块，只留一行灰字
-  Widget _badge(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 9,
-        fontWeight: FontWeight.w500,
-        color: Color(0xFF9AA09C),
+  /// 单选圈：选中时中间填一实心点，没选中只有一圈灰线
+  Widget _radio(bool selected) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? const Color(0xFF5F6A64) : const Color(0xFFC6CBC7),
+          width: 1.4,
+        ),
       ),
+      child: selected
+          ? Center(
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFF5F6A64),
+                ),
+              ),
+            )
+          : const SizedBox.shrink(),
     );
   }
+
 
   Widget _cta() {
     // 按钮里用 StackFit.expand，箭头才能贴到最右边；
