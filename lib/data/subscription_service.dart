@@ -140,9 +140,15 @@ class SubscriptionService {
 
   static String _two(int v) => v.toString().padLeft(2, '0');
 
-  /// 本周的周一 00:00
+  /// 本周的起点：固定按北京时间（UTC+8）周一 00:00 算。
+  ///
+  /// 跟服务器口径一致，不跟手机时区走——否则把手机时区改到还没到周一，
+  /// 额度就能提前刷新。
+  static const Duration _beijing = Duration(hours: 8);
+
   static DateTime _weekStart(DateTime t) {
-    final d = DateTime(t.year, t.month, t.day);
+    final bj = t.toUtc().add(_beijing);
+    final d = DateTime.utc(bj.year, bj.month, bj.day);
     return d.subtract(Duration(days: d.weekday - DateTime.monday));
   }
 
@@ -211,17 +217,31 @@ class SubscriptionService {
   /// 要点归纳前的额度检查
   Future<QuotaCheck> checkSummary() => checkAi();
 
-  /// 两个 AI 功能共用的检查
+  /// 本周已经用掉的次数（跨周自动清零）
+  Future<int> _usedThisWeek() async {
+    await _resetIfNewWeek();
+    final p = await _p;
+    return p.getInt(_kAiUsed) ?? 0;
+  }
+
+  /// 两个 AI 功能共用的检查。顺序固定，跟服务器口径一致：
+  /// 1) 本周次数用满 → 先报额度（付费用户也走这条，提示才对）
+  /// 2) 没有有效订阅且 7 天试用已过 → 报试用过期
   Future<QuotaCheck> checkAi() async {
-    final s = await status();
-    if (s == PlanStatus.free) {
-      return const QuotaCheck.denied('AI features require a subscription');
-    }
-    if (await aiRemaining() <= 0) {
+    final used = await _usedThisWeek();
+    final limit = await weeklyLimit();
+    if (used >= limit) {
       final date = await resetDateLabel();
-      final limit = await weeklyLimit();
       return QuotaCheck.denied(
         'Weekly AI quota used up ($limit). Resets on $date.',
+      );
+    }
+
+    final s = await status();
+    if (s == PlanStatus.free) {
+      return const QuotaCheck.denied(
+        'Your 7-day free trial has ended. Subscribe to keep AI answers, '
+        'key points and diary.',
       );
     }
     return const QuotaCheck.allowed();
