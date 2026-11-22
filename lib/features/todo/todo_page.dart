@@ -6,9 +6,12 @@
 /// - 每张卡片右边一个勾选框，勾上就变 Done 并自动沉底
 library;
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../../data/todo_repository.dart';
+import 'system_calendar.dart';
 
 const _ink = Color(0xFF1C1C1A);
 const _muted = Color(0xFF8A8A85);
@@ -27,6 +30,9 @@ class _TodoPageState extends State<TodoPage> {
   final _repo = TodoRepository();
   List<TodoItem> _items = const [];
   bool _loading = true;
+
+  /// 这一次已经写进系统日历的待办（不落库，重启就重置，只是按钮变个样）
+  final Set<int> _inCalendar = {};
 
   @override
   void initState() {
@@ -51,6 +57,41 @@ class _TodoPageState extends State<TodoPage> {
   Future<void> _remove(TodoItem item) async {
     await _repo.remove(item.id);
     await _load();
+  }
+
+  /// 用户点「加入日历」：把这一条写进系统日历（默认不写，只有点了才写）
+  Future<void> _addToCalendar(TodoItem item) async {
+    final result = await SystemCalendar.addTodo(
+      title: item.title,
+      notes: item.location.trim().isEmpty
+          ? ''
+          : 'Place: ${item.location.trim()}',
+      start: item.dueAt,
+    );
+    if (!mounted) return;
+
+    final String message;
+    switch (result) {
+      case CalendarAddStatus.added:
+        setState(() => _inCalendar.add(item.id));
+        message = 'Added to Calendar';
+      case CalendarAddStatus.denied:
+        message = 'Calendar access denied. Allow it in Settings.';
+      case CalendarAddStatus.noCalendar:
+        message = 'No calendar available on this iPhone.';
+      case CalendarAddStatus.failed:
+        message = 'Could not add to Calendar.';
+      case CalendarAddStatus.unsupported:
+        message = 'Calendar is only available on iOS.';
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   /// 手动新增一条待办
@@ -135,6 +176,8 @@ class _TodoPageState extends State<TodoPage> {
                         onToggle: () => _toggle(t),
                         onDelete: () => _remove(t),
                         onEdit: () => _edit(t),
+                        onAddToCalendar: () => _addToCalendar(t),
+                        inCalendar: _inCalendar.contains(t.id),
                       ),
                       const SizedBox(height: 10),
                     ],
@@ -152,6 +195,8 @@ class _TodoPageState extends State<TodoPage> {
                           onToggle: () => _toggle(t),
                           onDelete: () => _remove(t),
                           onEdit: () => _edit(t),
+                          onAddToCalendar: () => _addToCalendar(t),
+                          inCalendar: _inCalendar.contains(t.id),
                         ),
                         const SizedBox(height: 10),
                       ],
@@ -207,6 +252,8 @@ class _TodoCard extends StatelessWidget {
     required this.onToggle,
     required this.onDelete,
     required this.onEdit,
+    required this.onAddToCalendar,
+    required this.inCalendar,
   });
 
   final TodoItem item;
@@ -215,6 +262,12 @@ class _TodoCard extends StatelessWidget {
 
   /// 点卡片任意位置 → 改标题 / 时间 / 地点
   final VoidCallback onEdit;
+
+  /// 点日历图标 → 把这一条写进系统日历（用户手动触发）
+  final VoidCallback onAddToCalendar;
+
+  /// 这次是否已经加进日历，加过就显示成实心图标
+  final bool inCalendar;
 
   @override
   Widget build(BuildContext context) {
@@ -292,6 +345,20 @@ class _TodoCard extends StatelessWidget {
                 ),
               ),
             ),
+            // 加入系统日历：只 iOS 有，未办事项才显示；点一次才写一次
+            if (defaultTargetPlatform == TargetPlatform.iOS && !item.done)
+              IconButton(
+                tooltip: inCalendar
+                    ? 'Added to Calendar'
+                    : 'Add to Calendar',
+                onPressed: inCalendar ? null : onAddToCalendar,
+                iconSize: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                icon: Icon(
+                  inCalendar ? Icons.event_available : Icons.event_available_outlined,
+                  color: inCalendar ? _green : _muted,
+                ),
+              ),
             // 右边勾选框
             IconButton(
               tooltip: item.done ? 'Mark as to do' : 'Mark as done',
