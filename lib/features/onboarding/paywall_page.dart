@@ -418,6 +418,12 @@ class _PaywallPageState extends State<PaywallPage> {
             const SizedBox(height: 8),
             _planCard(PlanId.weekly),
             const SizedBox(height: 10),
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              color: const Color(0xFFE6E1D5),
+            ),
+            const SizedBox(height: 9),
             Text(
               _legalLine(),
               textAlign: TextAlign.center,
