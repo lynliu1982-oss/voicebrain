@@ -566,21 +566,26 @@ class _PaywallPageState extends State<PaywallPage> {
       onTap: _buy,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        height: 47,
+        height: 56,
         width: double.infinity,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment(-1, 0),
             end: Alignment(1, 0),
-            colors: [Color(0xFFF7DEA1), Color(0xFFEBC163), Color(0xFFDCA84B)],
+            colors: [Color(0xFFF3CF7D), Color(0xFFE0A83C), Color(0xFFC2821A)],
             stops: [0.0, 0.45, 1.0],
           ),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(26),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x44B98A2E),
-              blurRadius: 22,
-              offset: Offset(0, 8),
+              color: Color(0x590E1F17),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Color(0x66B07612),
+              blurRadius: 30,
+              offset: Offset(0, 12),
             ),
           ],
         ),
