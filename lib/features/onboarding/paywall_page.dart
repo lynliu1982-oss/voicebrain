@@ -52,6 +52,15 @@ class _PaywallPageState extends State<PaywallPage> {
 
   Future<void> _buy() async {
     if (_busy) return;
+    // 价格没拿到之前不允许下单：先重拉商品，避免"无价格直接扣费"的界面
+    if (_iap.product(_selected) == null) {
+      await _iap.loadProducts();
+      if (!mounted) return;
+      if (_iap.product(_selected) == null) {
+        _snack('Price is still loading. Please try again in a moment.');
+        return;
+      }
+    }
     setState(() => _busy = true);
     final err = await _iap.buy(_selected);
     if (!mounted) return;
@@ -91,10 +100,35 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
-  /// 商店还没建商品时不要显示「—」占位，宁可不显示价钱
+  /// 价格区：**任何时候都显示价格**。
+  /// 商店还没返回商品时显示"Loading price…"并给出重试，绝不整块隐藏
+  /// （苹果 3.1.2 要求订阅价格在购买前清晰可见）。
   Widget _priceBlock(PlanId id) {
     final price = _iap.product(id)?.price;
-    if (price == null) return const SizedBox.shrink();
+    if (price == null) {
+      return GestureDetector(
+        onTap: _retryPrices,
+        behavior: HitTestBehavior.opaque,
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Loading price…',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF807A6E),
+              ),
+            ),
+            Text(
+              'tap to retry',
+              style: TextStyle(fontSize: 9, color: Color(0xFF9C968A)),
+            ),
+          ],
+        ),
+      );
+    }
     final rightPrice =
         id == PlanId.annual ? (_iap.annualPerWeek() ?? price) : price;
     return Column(
@@ -122,14 +156,27 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
+  void _retryPrices() {
+    _iap.loadProducts();
+    _snack('Checking the App Store for prices…');
+  }
+
   String _legalLine() {
     final annualPrice = _iap.price(PlanId.annual);
     if (_selected == PlanId.annual) {
-      final p = annualPrice ?? 'the listed price';
+      final p = annualPrice;
+      if (p == null) {
+        return 'Price is loading from the App Store. '
+            'Tap the price above to retry.';
+      }
       return '7 days free, then $p per year. '
           'Auto-renews yearly unless cancelled 24h before it ends.';
     }
-    final weekly = _iap.price(PlanId.weekly) ?? 'the listed price';
+    final weekly = _iap.price(PlanId.weekly);
+    if (weekly == null) {
+      return 'Price is loading from the App Store. '
+          'Tap the price above to retry.';
+    }
     return '7 days free, then $weekly per week. '
         'Auto-renews weekly unless cancelled 24h before it ends.';
   }
@@ -474,7 +521,11 @@ class _PaywallPageState extends State<PaywallPage> {
   Widget _cta() {
     // 按钮里用 StackFit.expand，箭头才能贴到最右边；
     // 以前 Stack 只跟文字一样宽，箭头被摆到文字上，看起来像两个字叠一起
-    final label = _busy ? 'Connecting…' : 'Start free trial';
+    final label = _busy
+        ? 'Connecting…'
+        : (_iap.product(_selected) == null
+            ? 'Loading price…'
+            : 'Start free trial');
     return GestureDetector(
       onTap: _buy,
       behavior: HitTestBehavior.opaque,

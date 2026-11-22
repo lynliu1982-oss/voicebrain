@@ -48,6 +48,14 @@ class _PaywallSheetState extends State<PaywallSheet> {
 
   Future<void> _buy() async {
     if (_busy) return;
+    if (_iap.product(_selected) == null) {
+      await _iap.loadProducts();
+      if (!mounted) return;
+      if (_iap.product(_selected) == null) {
+        _snack('Price is still loading. Please try again in a moment.');
+        return;
+      }
+    }
     setState(() => _busy = true);
     final err = await _iap.buy(_selected);
     if (!mounted) return;
@@ -243,13 +251,26 @@ class _PaywallSheetState extends State<PaywallSheet> {
 
   String _legal() {
     if (_selected == PlanId.annual) {
-      final p = _iap.price(PlanId.annual) ?? '—';
+      final p = _iap.price(PlanId.annual);
+      if (p == null) {
+        return 'Price is loading from the App Store. '
+            'Tap the price to retry.';
+      }
       return '7 days free, then $p per year. '
           'Auto-renews yearly until cancelled.';
     }
-    final p = _iap.price(PlanId.weekly) ?? '—';
+    final p = _iap.price(PlanId.weekly);
+    if (p == null) {
+      return 'Price is loading from the App Store. '
+          'Tap the price to retry.';
+    }
     return '7 days free, then $p per week. '
         'Auto-renews weekly until cancelled.';
+  }
+
+  void _retryPrices() {
+    _iap.loadProducts();
+    _snack('Checking the App Store for prices…');
   }
 
   Widget _plan(PlanId id) {
@@ -258,7 +279,9 @@ class _PaywallSheetState extends State<PaywallSheet> {
     final sub = price == null
         ? (id == PlanId.annual ? 'per year' : 'per week')
         : (id == PlanId.annual ? '$price / year' : '$price / week');
-    final right = id == PlanId.annual ? (_iap.annualPerWeek() ?? '—') : (price ?? '—');
+    final right = price == null
+        ? 'Loading price…'
+        : (id == PlanId.annual ? (_iap.annualPerWeek() ?? price) : price);
 
     return GestureDetector(
       onTap: () => setState(() => _selected = id),
@@ -298,22 +321,27 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 ],
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  right,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF16241F),
+            GestureDetector(
+              onTap: price == null ? _retryPrices : null,
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    right,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: price == null ? 13 : 20,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF16241F),
+                    ),
                   ),
-                ),
-                const Text(
-                  'per week',
-                  style: TextStyle(fontSize: 10.5, color: Color(0xFF807A6E)),
-                ),
-              ],
+                  const Text(
+                    'per week',
+                    style: TextStyle(fontSize: 10.5, color: Color(0xFF807A6E)),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

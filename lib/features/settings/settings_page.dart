@@ -12,6 +12,7 @@ import '../../dev_flags.dart';
 import '../diagnostics/ai_debug_page.dart';
 import '../diagnostics/developer_tools_page.dart';
 import '../diagnostics/llm_log_page.dart';
+import '../legal/ai_consent.dart';
 import '../onboarding/onboarding_replay.dart';
 import '../paywall/paywall_sheet.dart';
 import '../recorder/transcript_mode.dart';
@@ -30,6 +31,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// 识别文字显示模式（Instant / Balanced / Steady）
   TranscriptMode _mode = TranscriptModeStore.current;
+
+  /// 是否允许把笔记文字发给 AI 服务商（默认关，用户同意后为 true）
+  bool _aiConsent = false;
 
   /// 版本号暗门：连点计数与最后一次点击时间
   int _versionTaps = 0;
@@ -58,6 +62,13 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _loadPlan();
     _loadTranscriptMode();
+    _loadAiConsent();
+  }
+
+  Future<void> _loadAiConsent() async {
+    final v = await AiConsent.granted();
+    if (!mounted) return;
+    setState(() => _aiConsent = v);
   }
 
   Future<void> _loadTranscriptMode() async {
@@ -130,6 +141,40 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ],
               ),
+            ),
+          ),
+
+          // AI 数据分享：把笔记文字发给 DeepSeek 的开关（默认关）
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: Icon(Icons.shield_outlined, color: scheme.primary),
+              title: const Text('AI data sharing'),
+              subtitle: Text(
+                _aiConsent
+                    ? 'On · note text (never audio) is sent to DeepSeek to '
+                        'produce AI results'
+                    : 'Off · AI features are unavailable until you allow it',
+                style: TextStyle(fontSize: 12, color: scheme.outline),
+              ),
+              trailing: Icon(
+                _aiConsent ? Icons.toggle_on : Icons.toggle_off,
+                color: _aiConsent ? scheme.primary : scheme.outline,
+              ),
+              onTap: () async {
+                final v = await AiConsent.showSettings(context);
+                if (v == null || !mounted) return;
+                setState(() => _aiConsent = v);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(v
+                        ? 'AI data sharing is on.'
+                        : 'AI data sharing is off. AI features are now disabled.'),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              },
             ),
           ),
 

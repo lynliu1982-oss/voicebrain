@@ -17,7 +17,7 @@ const String kTermsUrl = 'https://lynliu1982-oss.github.io/voicebrain-legal/term
 const String kManageSubsUrl = 'https://apps.apple.com/account/subscriptions';
 
 const String kContactEmail = 'lynliu1982@gmail.com';
-const String kEffectiveDate = 'November 21, 2026';
+const String kEffectiveDate = 'November 22, 2026';
 
 class PrivacyPolicyPage extends StatelessWidget {
   const PrivacyPolicyPage({super.key});
@@ -68,14 +68,17 @@ For any privacy question, contact: $kContactEmail
 2. What the app stores on your device
 - Recordings: the audio files you record are saved in the app's own storage on your device.
 - Transcripts, notes, key points, to-dos and diary entries: saved in a local database on your device.
+- AI request history (the prompt text sent and the answer returned): also saved in that local database so you can review it.
 - Subscription state and usage counters: saved in the app's local preferences.
-We do not operate a user account system, and we do not upload your library to our own servers.
+We do not operate a user account system. Your library is never uploaded to us as a whole.
 
 3. When data leaves your device
-The app only sends data off the device when you explicitly use a feature that needs it:
-- Speech recognition: audio is passed to Apple's on-device speech framework on iOS 26 and later. On devices that cannot use that framework, recognition runs locally with an offline model bundled in the app. No audio is uploaded for transcription in either case.
-- AI answers, key points and diary writing: the text of your notes (not the audio) is sent over HTTPS to a third-party large language model provider strictly to produce the result you asked for. Those requests are transient and are not used by us to build a profile of you.
-- Purchases: handled by Apple. We never see or store your payment details. Apple provides us only with the fact that a subscription is active.
+The app only sends data off the device when you use a feature that needs it:
+- Speech recognition. Recording is transcribed on your device with Apple's on-device speech framework. The quick voice search on the home screen also uses Apple's speech recognition; if your device or language cannot run it on device, Apple may process that short clip on its servers under Apple's privacy policy. We never send audio to our own servers.
+- AI answers, key points and diary. Only the text of the notes involved (never the audio) is sent over HTTPS to a server operated by the developer, which forwards it to our AI provider, DeepSeek, solely to produce the result you asked for. We do not store your text on that server after the request completes. DeepSeek's handling of API data is described in DeepSeek's privacy policy (https://platform.deepseek.com). We do not use your notes for advertising or to build a profile of you.
+- Purchases. Handled by Apple. We never see or store your payment details. Apple tells us only whether a subscription is active.
+
+AI features stay switched off until you agree to this sharing in the app, and you can turn them off at any time in Settings → AI data sharing. With it off, nothing is sent to DeepSeek.
 
 4. What we do not do
 - We do not sell your data.
@@ -83,13 +86,13 @@ The app only sends data off the device when you explicitly use a feature that ne
 - We do not track you across other apps or websites.
 
 5. Retention and deletion
-Your recordings and notes stay on your device until you delete them in the app. Deleting a note removes its audio and text. Deleting the app removes everything the app stored, including your library.
+Your recordings, notes and AI request history stay on your device until you delete them in the app. Deleting a note removes its audio and text. Deleting the app removes everything the app stored, including your library and the local AI request history.
 
 6. Children
 The app is not directed to children under 13, and we do not knowingly collect data from them.
 
 7. Your rights
-Because your content lives on your device, you can access, export and delete it directly in the app. For any request about data we may hold (for example a purchase record held by Apple), contact us at the address above.
+Because your content lives on your device, you can access, export and delete it directly in the app, and you can withdraw the AI sharing consent at any time. For any request about data we may hold (for example a purchase record held by Apple), contact us at the address above.
 
 8. Changes to this policy
 If this policy changes, the updated version will be published at the same address with a new effective date.

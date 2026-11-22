@@ -11,6 +11,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../data/subscription_service.dart';
+import '../legal/ai_consent.dart';
 import 'paywall_sheet.dart';
 
 /// 打开付费页（底部弹层）。
@@ -24,7 +25,12 @@ void showPaywallSheet(BuildContext context, {String? title, String? subtitle}) {
 }
 
 /// 判定能不能用 AI；不能时**当场弹付费页**并返回 false。
+///
+/// 顺序固定：先确认用户同意把笔记文字发给 AI 服务商（5.1.1），
+/// 再查试用/订阅/额度。没同意就什么都不发。
 Future<bool> ensureAiAccess(BuildContext context) async {
+  if (!await AiConsent.ensure(context)) return false;
+
   final svc = SubscriptionService.instance;
   final check = await svc.checkAi();
   if (check.ok) return true;

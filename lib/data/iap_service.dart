@@ -89,6 +89,13 @@ class IapService extends ChangeNotifier {
   /// 商店返回的本地化价格。没拿到商品时返回 null（页面显示占位，不写死美元）
   String? price(PlanId id) => _products[id]?.price;
 
+  /// 两档价格是否都已经从商店取到（取不到时不允许下单）
+  bool get pricesReady =>
+      PlanId.values.every((id) => _products[id]?.price != null);
+
+  /// 界面上显示价格用：取不到时明确写"加载中"，绝不把价格整块藏掉
+  String priceLabel(PlanId id) => _products[id]?.price ?? 'Loading price…';
+
   /// 年订折成每周的显示价，例如 "$0.57"
   ///
   /// 用商店返回的符号 + rawPrice / 52，保留 2 位小数。
@@ -185,15 +192,28 @@ class IapService extends ChangeNotifier {
   }
 
   /// 恢复购买（App Store 审核要求有这个入口）
+  ///
+  /// 注意：账号里没有任何可恢复订阅时，StoreKit 不会向 purchaseStream 发事件，
+  /// 所以这里必须自己兜底，否则调用方会一直等在空的 Completer 上（按钮卡死）。
   Future<String?> restore() async {
     if (!storeAvailable) return 'The store is not available.';
     busy = true;
     _outcome = Completer<bool>();
     notifyListeners();
+    _restoreTimer?.cancel();
+    _restoreTimer = Timer(const Duration(seconds: 20), () {
+      // 20 秒内没有任何 restored/purchased 事件 = 这个 Apple ID 没有可恢复的订阅
+      if (!(_outcome?.isCompleted ?? true)) {
+        busy = false;
+        _finish(false);
+        notifyListeners();
+      }
+    });
     try {
       await _iap.restorePurchases();
       return null;
     } catch (e) {
+      _restoreTimer?.cancel();
       busy = false;
       _finish(false);
       notifyListeners();
@@ -201,12 +221,15 @@ class IapService extends ChangeNotifier {
     }
   }
 
+  Timer? _restoreTimer;
+
   void _finish(bool v) {
     final c = _outcome;
     if (c != null && !c.isCompleted) c.complete(v);
   }
 
   Future<void> _onPurchase(List<PurchaseDetails> purchases) async {
+    _restoreTimer?.cancel();
     for (final pd in purchases) {
       if (pd.pendingCompletePurchase) {
         await _iap.completePurchase(pd);
@@ -241,6 +264,7 @@ class IapService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _restoreTimer?.cancel();
     _sub?.cancel();
     super.dispose();
   }
