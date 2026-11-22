@@ -6,7 +6,7 @@
 /// 价格规则（硬性）：
 /// - 显示价只用 `ProductDetails.price`（商店返回的本地化价），不写死美元
 /// - 年订"每周折算价" = 年价 rawPrice / 52，保留 2 位小数，货币符号取商店返回
-/// - 3 天免费试用由商店后台的 Introductory Offer 配置，文案里只写 3 天
+/// - 7 天免费试用由商店后台的 Introductory Offer 配置，文案里只写 7 天
 /// - Restore purchase 走 `restorePurchases()`
 /// - 合规小字随平台切换（iOS: Apple ID → Subscriptions；Android: Google Play）
 library;

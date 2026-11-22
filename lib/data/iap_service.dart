@@ -3,7 +3,7 @@
 /// 商品 ID（需在 App Store Connect / Play Console 里创建）：
 ///   annual —— 年订（设计价 $29.90 / 年）
 ///   weekly —— 周订（设计价 $1.99 / 周）
-/// 3 天免费试用由商店的后台（Introductory Offer）配置，代码里不写死天数。
+/// 7 天免费试用由商店的后台（Introductory Offer）配置，代码里不写死天数。
 ///
 /// 价格一律用 `ProductDetails.price`（已本地化、含货币符号），
 /// 只有「按周折算」用 `rawPrice / 52` 自己算，符号取商店返回的那一个。
