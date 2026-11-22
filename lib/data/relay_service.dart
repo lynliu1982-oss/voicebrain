@@ -151,31 +151,36 @@ class RelayService {
 
   /// 问服务器"本周已经用了几次"，拿回来覆盖本地数字。
   ///
-  /// 服务器还没这个接口时返回 false，界面继续用本地估算。
+  /// 服务器暂时没开专门的查询口子，就再试 /v1/models ——
+  /// 那个接口本来就会查一遍额度，只要顺手把数字带回来就能用。
+  /// 两处都拿不到就返回 false，界面继续用本地估算。
   Future<bool> refreshQuota() async {
     final t = await ensureToken();
     if (t == null) return false;
-    try {
-      final resp = await http.get(
-        Uri.parse('$baseUrl/v1/device/quota'),
-        headers: {'Authorization': 'Bearer $t'},
-      ).timeout(const Duration(seconds: 15));
-      if (resp.statusCode != 200) return false;
-      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-      if (decoded is! Map) return false;
-      final used = _pickInt(decoded, const ['used', 'used_week', 'count']);
-      if (used == null) return false;
-      final limit =
-          _pickInt(decoded, const ['limit', 'weekly_quota', 'quota']);
-      await SubscriptionService.instance.applyServerUsage(
-        used: used,
-        limit: limit,
-      );
-      return true;
-    } catch (e) {
-      debugPrint('quota sync failed: $e');
-      return false;
+
+    for (final path in const ['/v1/device/quota', '/v1/models']) {
+      try {
+        final resp = await http.get(
+          Uri.parse('$baseUrl$path'),
+          headers: {'Authorization': 'Bearer $t'},
+        ).timeout(const Duration(seconds: 15));
+        if (resp.statusCode != 200) continue;
+        final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+        if (decoded is! Map) continue;
+        final used = _pickInt(decoded, const ['used', 'used_week', 'count']);
+        if (used == null) continue;
+        final limit =
+            _pickInt(decoded, const ['limit', 'weekly_quota', 'quota']);
+        await SubscriptionService.instance.applyServerUsage(
+          used: used,
+          limit: limit,
+        );
+        return true;
+      } catch (e) {
+        debugPrint('quota sync ($path) failed: $e');
+      }
     }
+    return false;
   }
 
   static int? _pickInt(Map<dynamic, dynamic> j, List<String> keys) {
