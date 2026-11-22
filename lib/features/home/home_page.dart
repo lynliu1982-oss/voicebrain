@@ -28,7 +28,6 @@ import '../diary/diary_page.dart';
 import '../onboarding/mic_badge.dart';
 import '../paywall/ai_gate.dart';
 import '../recorder/recording_page.dart';
-import '../recorder/speech_locale.dart';
 import '../settings/recognition_language_page.dart';
 import '../settings/settings_page.dart';
 import '../todo/todo_page.dart';
@@ -78,16 +77,9 @@ class _HomePageState extends State<HomePage> {
   /// 右上角是否显示订阅标签（付费用户不显示）
   bool _isPro = false;
 
-  /// 当前固定的识别语言（null = 跟系统）；首页右上角角标显示它
-  String? _localeId;
-
   @override
   void initState() {
     super.initState();
-    _localeId = SpeechLocaleStore.current;
-    SpeechLocaleStore.load().then((v) {
-      if (mounted) setState(() => _localeId = v);
-    });
     _model = RecordingListModel();
     _holdTalk = HoldToTalk(
       onText: (text) {
@@ -139,8 +131,6 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => const RecognitionLanguagePage(),
       ),
     );
-    if (!mounted) return;
-    setState(() => _localeId = SpeechLocaleStore.current);
   }
 
   /// 缺陷表里用户明确要求：不要自动无限下拉，底部给一个 More 按钮，
@@ -668,7 +658,7 @@ class _HomePageState extends State<HomePage> {
                                   size: 13, color: _muted),
                               const SizedBox(width: 4),
                               Text(
-                                SpeechLocaleStore.shortLabel(_localeId),
+                                'Language',
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
