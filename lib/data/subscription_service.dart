@@ -11,8 +11,10 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_config.dart';
@@ -56,21 +58,51 @@ class SubscriptionService {
   Future<SharedPreferences> get _p async =>
       _prefs ??= await SharedPreferences.getInstance();
 
+  /// 试用起点存 iOS Keychain（见 AppDelegate.swift 的 trialStart/setTrialStart）。
+  /// Keychain 在卸载重装后还在，所以只有第一次装的人能拿到 7 天；
+  /// 非 iOS 或通道异常时回落到本地记录。
+  static const MethodChannel _trialChannel =
+      MethodChannel('voicebrain/storekit');
+
+  Future<int> _ensureTrialStart() async {
+    final p = await _p;
+    final local = p.getInt(_kFirstLaunch);
+
+    if (!kIsWeb && Platform.isIOS) {
+      try {
+        final fromKeychain =
+            await _trialChannel.invokeMethod<int>('trialStart');
+        if (fromKeychain != null) {
+          // 以 Keychain 为准，同时回写本地，界面读本地即可
+          await p.setInt(_kFirstLaunch, fromKeychain);
+          return fromKeychain;
+        }
+        // 老用户升级上来：把本地已有的起点搬进 Keychain，不能重置成今天
+        final seed = local ?? DateTime.now().millisecondsSinceEpoch;
+        await _trialChannel.invokeMethod('setTrialStart', seed);
+        await p.setInt(_kFirstLaunch, seed);
+        return seed;
+      } catch (_) {
+        // 通道不可用（比如在别的平台跑）就按本地走
+      }
+    }
+
+    if (local != null) return local;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await p.setInt(_kFirstLaunch, now);
+    return now;
+  }
+
   /// App 启动时调用一次：记录首次启动时间（试用的起点）
   Future<void> init() async {
-    final p = await _p;
-    if (!p.containsKey(_kFirstLaunch)) {
-      await p.setInt(_kFirstLaunch, DateTime.now().millisecondsSinceEpoch);
-    }
+    await _ensureTrialStart();
     // 跨周重置 AI 额度
     await _resetIfNewWeek();
   }
 
   /// 试用结束时间
   Future<DateTime?> trialEndsAt() async {
-    final p = await _p;
-    final start = p.getInt(_kFirstLaunch);
-    if (start == null) return null;
+    final start = await _ensureTrialStart();
     return DateTime.fromMillisecondsSinceEpoch(start)
         .add(const Duration(days: AiConfig.trialDays));
   }

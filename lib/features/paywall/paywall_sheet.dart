@@ -138,6 +138,21 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: Color(0xFF807A6E)),
               ),
+              // 只在默认的"免费试用"语境下写这句；试用结束/额度用完的弹层不写
+              if (widget.title == null) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Free trial is for new users only. If you have had a trial '
+                  'or a subscription before, your plan starts and bills '
+                  'right away.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.4,
+                    color: Color(0xFF8B8579),
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               _plan(PlanId.annual),
               const SizedBox(height: 9),

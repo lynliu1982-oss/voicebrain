@@ -193,35 +193,42 @@ class IapService extends ChangeNotifier {
 
   /// 恢复购买（App Store 审核要求有这个入口）
   ///
-  /// 注意：账号里没有任何可恢复订阅时，StoreKit 不会向 purchaseStream 发事件，
-  /// 所以这里必须自己兜底，否则调用方会一直等在空的 Completer 上（按钮卡死）。
+  /// 恢复完直接向苹果查"当前到底有没有有效订阅"，不再干等 purchaseStream 事件：
+  /// 账号里没有可恢复的订阅时，StoreKit 不会发事件，旧写法会一直卡在 Connecting。
   Future<String?> restore() async {
     if (!storeAvailable) return 'The store is not available.';
     busy = true;
     _outcome = Completer<bool>();
     notifyListeners();
-    _restoreTimer?.cancel();
-    _restoreTimer = Timer(const Duration(seconds: 20), () {
-      // 20 秒内没有任何 restored/purchased 事件 = 这个 Apple ID 没有可恢复的订阅
-      if (!(_outcome?.isCompleted ?? true)) {
-        busy = false;
-        _finish(false);
-        notifyListeners();
-      }
-    });
+
     try {
       await _iap.restorePurchases();
-      return null;
     } catch (e) {
-      _restoreTimer?.cancel();
       busy = false;
       _finish(false);
       notifyListeners();
       return e.toString();
     }
-  }
 
-  Timer? _restoreTimer;
+    // 给 StoreKit 一点时间补上历史交易，再连问几次苹果（最多约 5 秒）
+    for (var i = 0; i < 6; i++) {
+      final active = await refreshEntitlement();
+      if (active == true) {
+        busy = false;
+        _finish(true);
+        notifyListeners();
+        return null;
+      }
+      if (i < 5) {
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+      }
+    }
+
+    busy = false;
+    _finish(false);
+    notifyListeners();
+    return null;
+  }
 
   void _finish(bool v) {
     final c = _outcome;
@@ -229,7 +236,6 @@ class IapService extends ChangeNotifier {
   }
 
   Future<void> _onPurchase(List<PurchaseDetails> purchases) async {
-    _restoreTimer?.cancel();
     for (final pd in purchases) {
       if (pd.pendingCompletePurchase) {
         await _iap.completePurchase(pd);
@@ -264,7 +270,6 @@ class IapService extends ChangeNotifier {
 
   @override
   void dispose() {
-    _restoreTimer?.cancel();
     _sub?.cancel();
     super.dispose();
   }

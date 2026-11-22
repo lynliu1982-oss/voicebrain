@@ -1,4 +1,5 @@
 import Flutter
+import Security
 import StoreKit
 import UIKit
 
@@ -19,10 +20,62 @@ final class StoreKitBridge {
           let ids = await StoreKitBridge.activeSubscriptions()
           DispatchQueue.main.async { result(ids) }
         }
+      case "trialStart":
+        result(StoreKitBridge.trialStartMs())
+      case "setTrialStart":
+        if let ms = (call.arguments as? NSNumber)?.intValue {
+          StoreKitBridge.setTrialStartMs(ms)
+          result(true)
+        } else {
+          result(
+            FlutterError(
+              code: "bad_args",
+              message: "setTrialStart expects milliseconds",
+              details: nil
+            )
+          )
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  // MARK: - 试用起点（Keychain）
+
+  /// 试用起点存在 Keychain，卸载重装不会被抹掉：
+  /// 只有第一次装的人能拿到 7 天，回头客不再白拿一次。
+  private static let trialService = "com.lennywang1331.voicebrain.trial"
+  private static let trialAccount = "first_launch_at"
+
+  static func trialStartMs() -> Int? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: trialService,
+      kSecAttrAccount as String: trialAccount,
+      kSecReturnData as String: true,
+      kSecMatchLimit as String: kSecMatchLimitOne,
+    ]
+    var item: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &item)
+    guard status == errSecSuccess,
+          let data = item as? Data,
+          let text = String(data: data, encoding: .utf8),
+          let ms = Int(text) else { return nil }
+    return ms
+  }
+
+  static func setTrialStartMs(_ ms: Int) {
+    let base: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: trialService,
+      kSecAttrAccount as String: trialAccount,
+    ]
+    SecItemDelete(base as CFDictionary)
+    var add = base
+    add[kSecValueData as String] = Data(String(ms).utf8)
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+    SecItemAdd(add as CFDictionary, nil)
   }
 
   /// 当前仍有效的自动续订订阅商品 id

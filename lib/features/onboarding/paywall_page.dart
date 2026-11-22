@@ -351,7 +351,23 @@ class _PaywallPageState extends State<PaywallPage> {
               color: Color(0xADF6F2E8),
             ),
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 10),
+          // 苹果 3.1.2：免费试用要写清楚谁有资格，否则回头客以为还能白拿 7 天
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 18),
+            child: Text(
+              'This free trial is for new users only. If you have had a '
+              'trial or a subscription before, your plan starts and bills '
+              'right away.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.35,
+                color: Color(0xB3F6F2E8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           const Text(
             'Turn on your\nSecond brain.',
             textAlign: TextAlign.center,
