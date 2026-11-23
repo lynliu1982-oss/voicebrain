@@ -1,7 +1,8 @@
 /// 付费墙（底部弹层版，供首页 / 详情页 / 设置页复用）。
 ///
 /// 价格同样只用 `ProductDetails.price`，不写死美元；年订折算价 = 年价 / 52。
-/// 视觉与全屏 [PaywallPage] 保持一致：沙白面板 + 深绿主按钮。
+/// 视觉与全屏 [PaywallPage] 保持一致：沙白面板 + 灰色中细套餐名 +
+/// 单选圈 + 金色主按钮（高 56、双层阴影），套餐与价格说明之间一条浅灰分割线。
 library;
 
 import 'dart:io' show Platform;
@@ -154,31 +155,17 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 ),
               ],
               const SizedBox(height: 18),
-              _plan(PlanId.annual),
-              const SizedBox(height: 9),
-              _plan(PlanId.weekly),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: FilledButton(
-                  onPressed: _busy ? null : _buy,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF1B4A3E),
-                    foregroundColor: const Color(0xFFF6F2E6),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                  ),
-                  child: Text(
-                    _busy ? 'Connecting…' : 'Start free trial',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+              _planCard(PlanId.annual),
+              const SizedBox(height: 2),
+              _planCard(PlanId.weekly),
+              const SizedBox(height: 10),
+              Container(
+                height: 1,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                color: const Color(0xFFE6E1D5),
               ),
+              const SizedBox(height: 12),
+              _cta(),
               const SizedBox(height: 10),
               Text(
                 _legal(),
@@ -288,74 +275,225 @@ class _PaywallSheetState extends State<PaywallSheet> {
     _snack('Checking the App Store for prices…');
   }
 
-  Widget _plan(PlanId id) {
+  /// 套餐行：和全屏付费墙完全一致 —— 左侧单选圈 + 灰色中细套餐名 +
+  /// 两个小标签（纯灰文字，不带任何色块），右侧价格块。
+  Widget _planCard(PlanId id) {
     final sel = _selected == id;
     final price = _iap.price(id);
-    final sub = price == null
+    final subLine = price == null
         ? (id == PlanId.annual ? 'per year' : 'per week')
         : (id == PlanId.annual ? '$price / year' : '$price / week');
-    final right = price == null
-        ? 'Loading price…'
-        : (id == PlanId.annual ? (_iap.annualPerWeek() ?? price) : price);
 
     return GestureDetector(
       onTap: () => setState(() => _selected = id),
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          color: sel ? const Color(0xFFF1F8F2) : const Color(0xFFF6F2E9),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: sel ? const Color(0xFF3E8F5E) : const Color(0xFFE7E0D0),
-            width: sel ? 2 : 1.5,
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
         child: Row(
           children: [
+            _radio(sel),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    id.label,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF16241F),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: id.label,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.2,
+                            color: Color(0xFF7C837E),
+                          ),
+                        ),
+                        const TextSpan(
+                          text: '   ',
+                          style: TextStyle(fontSize: 15),
+                        ),
+                        const TextSpan(
+                          text: '7 days free',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF9AA09C),
+                          ),
+                        ),
+                        const TextSpan(
+                          text: '  ',
+                          style: TextStyle(fontSize: 9),
+                        ),
+                        const TextSpan(
+                          text: 'Cancel anytime',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF9AA09C),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    sub,
+                    subLine,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 10,
                       color: Color(0xFF807A6E),
                     ),
                   ),
                 ],
               ),
             ),
-            GestureDetector(
-              onTap: price == null ? _retryPrices : null,
-              behavior: HitTestBehavior.opaque,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    right,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: price == null ? 13 : 20,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF16241F),
-                    ),
-                  ),
-                  const Text(
-                    'per week',
-                    style: TextStyle(fontSize: 10.5, color: Color(0xFF807A6E)),
-                  ),
-                ],
+            const SizedBox(width: 8),
+            _priceBlock(id),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 单选圈：选中时中间填一实心点，没选中只有一圈灰线
+  Widget _radio(bool selected) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? const Color(0xFF5F6A64) : const Color(0xFFC6CBC7),
+          width: 1.4,
+        ),
+      ),
+      child: selected
+          ? Center(
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFF5F6A64),
+                ),
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
+  /// 价格区：没价时显示 Loading price… 并可点重试，绝不把价格整块藏掉
+  Widget _priceBlock(PlanId id) {
+    final price = _iap.price(id);
+    final rightPrice =
+        id == PlanId.annual ? (_iap.annualPerWeek() ?? price) : price;
+    if (price == null) {
+      return GestureDetector(
+        onTap: _retryPrices,
+        behavior: HitTestBehavior.opaque,
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Loading price…',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF807A6E),
+              ),
+            ),
+            Text(
+              'tap to retry',
+              style: TextStyle(fontSize: 9, color: Color(0xFF9C968A)),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          rightPrice ?? price,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: Color(0xFF16241F),
+          ),
+        ),
+        const Text(
+          'per week',
+          style: TextStyle(
+            fontSize: 9,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF807A6E),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 主按钮：和双四角星同色系的金色渐变，高 56、圆角 26、双层阴影
+  Widget _cta() {
+    final label = _busy
+        ? 'Connecting…'
+        : (_iap.product(_selected) == null
+            ? 'Loading price…'
+            : 'Start free trial');
+    return GestureDetector(
+      onTap: _busy ? null : _buy,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 56,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment(-1, 0),
+            end: Alignment(1, 0),
+            colors: [Color(0xFFF3CF7D), Color(0xFFE0A83C), Color(0xFFC2821A)],
+            stops: [0.0, 0.45, 1.0],
+          ),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x590E1F17),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Color(0x66B07612),
+              blurRadius: 30,
+              offset: Offset(0, 12),
+            ),
+          ],
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.1,
+                  color: Color(0xFF2A2318),
+                ),
+              ),
+            ),
+            const Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: EdgeInsets.only(right: 17),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 21,
+                  color: Color(0xFF2A2318),
+                ),
               ),
             ),
           ],
