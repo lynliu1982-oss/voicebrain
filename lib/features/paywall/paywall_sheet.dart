@@ -258,16 +258,22 @@ class _PaywallSheetState extends State<PaywallSheet> {
         return 'Price is loading from the App Store. '
             'Tap the price to retry.';
       }
-      return '7 days free, then $p per year. '
-          'Auto-renews yearly until cancelled.';
+      return 'Subscription: $p per year. Auto-renews yearly unless '
+          'cancelled at least 24 hours before it ends. Cancel or change '
+          'your plan in Settings → Apple Account → Subscriptions; '
+          'refunds are handled by Apple.';
     }
     final p = _iap.price(PlanId.weekly);
     if (p == null) {
       return 'Price is loading from the App Store. '
           'Tap the price to retry.';
     }
-    return '7 days free, then $p per week. '
-        'Auto-renews weekly until cancelled.';
+    return 'Subscription: $p per week. Auto-renews weekly unless '
+        'cancelled at least 24 hours before it ends. The 7-day free '
+        'trial is a one-time period on first install and is not a '
+        'charge-free period after purchase. Cancel or change your plan '
+        'in Settings → Apple Account → Subscriptions; refunds are '
+        'handled by Apple.';
   }
 
   void _retryPrices() {
@@ -443,7 +449,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
         ? 'Connecting…'
         : (_iap.product(_selected) == null
             ? 'Loading price…'
-            : 'Start free trial');
+            : 'Subscribe');
     return GestureDetector(
       onTap: _busy ? null : _buy,
       behavior: HitTestBehavior.opaque,

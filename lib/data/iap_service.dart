@@ -53,19 +53,34 @@ class IapService extends ChangeNotifier {
   /// 这一步不弹苹果登录框，只读 Transaction.currentEntitlements。
   Future<bool?> refreshEntitlement() async {
     if (kIsWeb || !Platform.isIOS) return null;
-    try {
-      final ids =
-          await _storeChannel.invokeListMethod<String>('activeSubscriptions');
-      if (ids == null) return null;
-      final active = ids.any(
-        (id) => PlanId.values.any((p) => p.productId == id),
-      );
-      await SubscriptionService.instance.setPro(active);
-      return active;
-    } catch (e) {
-      debugPrint('Entitlement check failed: $e');
-      return null;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final state = await _storeChannel
+            .invokeMapMethod<String, dynamic>('entitlementState');
+        if (state == null) return null;
+        final value = state['state'] as String?;
+        if (value == 'active') {
+          await SubscriptionService.instance.setPro(true);
+          return true;
+        }
+        if (value == 'none') {
+          // 苹果明确说：以前买过，现在没有有效订阅
+          await SubscriptionService.instance.setPro(false);
+          return false;
+        }
+        // unknown = 这次没答复（新机、离线、商店还没同步）
+        // 重试一次，仍未知就沿用上次结论，绝不降级
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 600));
+          continue;
+        }
+        return null;
+      } catch (e) {
+        debugPrint('Entitlement check failed: $e');
+        return null;
+      }
     }
+    return null;
   }
 
   /// 首次查询商品是否已完成

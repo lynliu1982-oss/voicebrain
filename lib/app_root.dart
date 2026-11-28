@@ -1,12 +1,14 @@
 /// App 启动流程控制。
 ///
-/// 用户定的动线（v73 起）：
-///   首次启动  → 引导页 → 付费墙 → 主页
-///   之后每次启动（冷启动）→ 未付费先过付费墙；已付费直接进主页
-///   热启动（从后台切回来）→ 未付费也再弹一次付费墙；已付费不弹
-///
-/// 判断依据只有一条：`is_pro` 为真 = 已付费，永久跳过付费墙。
+/// 动线（第二次审批 H3/H4 定稿）：
+///   先出界面，不等网络：首屏只读上次存下的结论
+///   引导页只走一次；之后一律先进主页
+///   非会员（含试用中）在主页上弹一层可关闭的付费墙，关掉照常用
+///   会员永不弹
+///   订阅查询放后台，最多等 3 秒，超时按上次结论
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +18,7 @@ import 'data/relay_service.dart';
 import 'data/subscription_service.dart';
 import 'features/home/home_page.dart';
 import 'features/onboarding/onboarding_page.dart';
-import 'features/onboarding/paywall_page.dart';
+import 'features/paywall/paywall_sheet.dart';
 
 class AppRoot extends StatefulWidget {
   const AppRoot({super.key});
@@ -25,8 +27,8 @@ class AppRoot extends StatefulWidget {
   State<AppRoot> createState() => _AppRootState();
 }
 
-/// 引导流程的三个阶段
-enum _Stage { onboarding, paywall, home }
+/// 首屏只有两个阶段：引导页（只一次）、主页
+enum _Stage { onboarding, home }
 
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   static const _kDone = 'onboarding_done';
@@ -34,7 +36,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   _Stage _stage = _Stage.onboarding;
   bool _loading = true;
 
-  /// 热启动付费墙是否已经盖在最上层，避免反复叠加
+  /// 付费墙是否已经盖在最上层，避免反复叠加
   bool _paywallOpen = false;
 
   @override
@@ -55,22 +57,35 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     return s == PlanStatus.pro;
   }
 
+  /// 首屏判定：只用上次的结论，不问网络
   Future<void> _decide() async {
     final prefs = await SharedPreferences.getInstance();
     final done = prefs.getBool(_kDone) ?? false;
-    // 冷启动先问苹果：他到底还有没有有效订阅（问不到就沿用本地记录）
-    await IapService.instance.refreshEntitlement();
     final pro = await _isPro();
     if (!mounted) return;
     setState(() {
-      // 引导页只走一次；付费墙：已付费跳过，未付费每次都过
-      if (!done) {
-        _stage = _Stage.onboarding;
-      } else {
-        _stage = pro ? _Stage.home : _Stage.paywall;
-      }
+      _stage = done ? _Stage.home : _Stage.onboarding;
       _loading = false;
     });
+    unawaited(_refreshInBackground(pro: pro));
+  }
+
+  /// 后台核实订阅（限 3 秒，超时沿用上次），再决定要不要弹付费墙
+  Future<void> _refreshInBackground({bool? pro}) async {
+    bool isPro = pro ?? await _isPro();
+    try {
+      final answer = await IapService.instance
+          .refreshEntitlement()
+          .timeout(const Duration(seconds: 3));
+      if (answer != null) isPro = answer;
+    } catch (_) {
+      // 超时 / 异常：沿用上次结论，不降级
+    }
+    unawaited(RelayService.instance.fetchQuota());
+    if (!mounted) return;
+    if (_stage != _Stage.home) return;
+    if (isPro) return;
+    await _pushPaywall();
   }
 
   /// 热启动：从后台切回前台也算“打开软件”
@@ -83,34 +98,28 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   Future<void> _onResume() async {
     if (_loading) return;
     // 回到前台：向苹果补查一次订阅（防中途到期），再跟服务器对一次次数
-    await IapService.instance.refreshEntitlement();
+    await IapService.instance
+        .refreshEntitlement()
+        .timeout(const Duration(seconds: 3))
+        .catchError((Object _) => null);
     await RelayService.instance.fetchQuota();
     if (!mounted) return;
     if (_paywallOpen) return;
-    final pro = await _isPro();
-    if (!mounted) return;
-    // 已付费：什么都不做，永远不再弹
-    if (pro) return;
-    // 未付费：已经进到主页才重新弹；还停在引导页/付费墙就不重复弹
+    if (await _isPro()) return;
     if (_stage == _Stage.home) await _pushPaywall();
   }
 
-  /// 热启动时把付费墙盖在最上层（哪怕用户当时停在录音页/详情页）
+  /// 在主页上弹一层可关闭的付费墙（试用期内也弹，关掉继续用）
   Future<void> _pushPaywall() async {
     if (_paywallOpen) return;
     _paywallOpen = true;
-    final nav = Navigator.of(context, rootNavigator: true);
-    await nav.push<void>(
-      PageRouteBuilder<void>(
-        opaque: true,
-        transitionDuration: const Duration(milliseconds: 200),
-        pageBuilder: (_, __, ___) => PaywallPage(
-          onDone: () {
-            _paywallOpen = false;
-            if (nav.canPop()) nav.pop();
-          },
-        ),
-      ),
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: true,
+      enableDrag: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const PaywallSheet(),
     );
     _paywallOpen = false;
   }
@@ -129,23 +138,17 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       );
     }
 
-    switch (_stage) {
-      case _Stage.onboarding:
-        return OnboardingPage(
-          onFinished: () => setState(() => _stage = _Stage.paywall),
-        );
-
-      case _Stage.paywall:
-        return PaywallPage(
-          onDone: () async {
-            await _markDone();
-            if (!mounted) return;
-            setState(() => _stage = _Stage.home);
-          },
-        );
-
-      case _Stage.home:
-        return const HomePage();
+    if (_stage == _Stage.onboarding) {
+      return OnboardingPage(
+        onFinished: () async {
+          await _markDone();
+          if (!mounted) return;
+          setState(() => _stage = _Stage.home);
+          unawaited(_refreshInBackground());
+        },
+      );
     }
+
+    return const HomePage();
   }
 }

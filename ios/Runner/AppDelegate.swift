@@ -57,6 +57,11 @@ final class StoreKitBridge {
           let jws = await StoreKitBridge.entitlementJWS()
           DispatchQueue.main.async { result(jws) }
         }
+      case "entitlementState":
+        Task {
+          let state = await StoreKitBridge.entitlementState()
+          DispatchQueue.main.async { result(state) }
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -141,6 +146,32 @@ final class StoreKitBridge {
       return item.jwsRepresentation
     }
     return nil
+  }
+
+  /// 会员判定的三值答复：active / none / unknown。
+  ///
+  /// none 只在「以前有过交易、但现在没有有效订阅」时给，
+  /// 空列表且从无交易记录一律算 unknown（本次没答复），避免把新机误判成未付费。
+  static func entitlementState() async -> [String: Any] {
+    var ids: [String] = []
+    for await item in Transaction.currentEntitlements {
+      guard case .verified(let tx) = item else { continue }
+      guard tx.productType == .autoRenewable else { continue }
+      if tx.revocationDate != nil { continue }
+      ids.append(tx.productID)
+    }
+    if !ids.isEmpty {
+      return ["state": "active", "ids": ids]
+    }
+    var hadHistory = false
+    for await item in Transaction.all {
+      guard case .verified(let tx) = item else { continue }
+      if tx.productType == .autoRenewable {
+        hadHistory = true
+        break
+      }
+    }
+    return ["state": hadHistory ? "none" : "unknown", "ids": ids]
   }
 
   /// 当前仍有效的自动续订订阅商品 id
@@ -323,11 +354,10 @@ final class CalendarBridge {
 
 /// 设备证明（App Attest）。
 ///
-/// 规则（用户定稿）：
-/// - 芯片生成本地钥匙对，私钥不出芯片
-/// - 找苹果换一份盖章证明 → 交服务器备案 → 成功才存
-/// - 以后只读已有证明；调 AI 时用同一把钥匙给请求内容盖章
-/// - 同一时刻只有一次登记，绝不覆盖已有证明
+/// 第二次审批 B1/H1/H5 定稿：
+/// - 证明先存钥匙串临时区，再上报；服务器没成功也保留，下次开机重投
+/// - 钥匙号 / 证明 / 已备案 三个状态分开存
+/// - 调 AI 时不再要随机串，直接对请求内容算摘要盖章
 final class AttestBridge {
   static func register(with messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
@@ -342,8 +372,24 @@ final class AttestBridge {
         result(AttestBridge.keyId())
       case "registeredKeyId":
         result(AttestBridge.registeredKeyId())
+      case "pending":
+        result(AttestBridge.pending())
+      case "savePending":
+        AttestBridge.savePending(call: call, result: result)
+      case "clearPending":
+        AttestBridge.delete(AttestBridge.pendingAccount)
+        result(true)
       case "markRegistered":
         AttestBridge.markRegistered()
+        result(true)
+      case "clearKey":
+        AttestBridge.delete(AttestBridge.keyAccount)
+        AttestBridge.delete(AttestBridge.pendingAccount)
+        result(true)
+      case "clear":
+        AttestBridge.delete(AttestBridge.keyAccount)
+        AttestBridge.delete(AttestBridge.pendingAccount)
+        AttestBridge.delete(AttestBridge.registeredAccount)
         result(true)
       case "generateKey":
         AttestBridge.generateKey(result: result)
@@ -351,21 +397,20 @@ final class AttestBridge {
         AttestBridge.attest(call: call, result: result)
       case "assert":
         AttestBridge.assert(call: call, result: result)
-      case "clear":
-        AttestBridge.clear()
-        result(true)
       default:
         result(FlutterMethodNotImplemented)
       }
     }
   }
 
-  // MARK: - 钥匙对
+  // MARK: - 钥匙串
 
   private static let service = "com.lennywang1331.voicebrain.attest"
-  private static let account = "key_id"
+  private static let keyAccount = "key_id"
+  private static let pendingAccount = "pending"
+  private static let registeredAccount = "registered"
 
-  static func keyId() -> String? {
+  private static func read(_ account: String) -> String? {
     let query: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
@@ -379,7 +424,7 @@ final class AttestBridge {
     return String(data: data, encoding: .utf8)
   }
 
-  static func saveKeyId(_ keyId: String) {
+  private static func write(_ account: String, _ value: String) {
     let base: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
@@ -387,58 +432,65 @@ final class AttestBridge {
     ]
     SecItemDelete(base as CFDictionary)
     var add = base
-    add[kSecValueData as String] = Data(keyId.utf8)
+    add[kSecValueData as String] = Data(value.utf8)
     add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
     SecItemAdd(add as CFDictionary, nil)
   }
 
-  /// 备案成功的标记（跟证明一起存钥匙串，卸载重装不丢）
-  private static let registeredAccount = "registered"
-
-  static func isRegistered() -> Bool {
-    let query: [String: Any] = [
+  private static func delete(_ account: String) {
+    let base: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
-      kSecAttrAccount as String: registeredAccount,
-      kSecReturnData as String: true,
-      kSecMatchLimit as String: kSecMatchLimitOne,
+      kSecAttrAccount as String: account,
     ]
-    var item: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-          let data = item as? Data,
-          let text = String(data: data, encoding: .utf8) else { return false }
-    return text == "1"
+    SecItemDelete(base as CFDictionary)
   }
 
-  /// 只有拿到 keyId 且服务器备案成功时才有 keyId 返回
+  static func keyId() -> String? {
+    read(keyAccount)
+  }
+
   static func registeredKeyId() -> String? {
-    guard isRegistered() else { return nil }
+    guard read(registeredAccount) == "1" else { return nil }
     return keyId()
   }
 
   static func markRegistered() {
-    let base: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: service,
-      kSecAttrAccount as String: registeredAccount,
-    ]
-    SecItemDelete(base as CFDictionary)
-    var add = base
-    add[kSecValueData as String] = Data("1".utf8)
-    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-    SecItemAdd(add as CFDictionary, nil)
+    write(registeredAccount, "1")
   }
 
-  static func clear() {
-    for acc in [account, registeredAccount] {
-      let base: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: service,
-        kSecAttrAccount as String: acc,
-      ]
-      SecItemDelete(base as CFDictionary)
-    }
+  // MARK: - 已盖章但没报成功的证明（临时区）
+
+  static func pending() -> [String: Any]? {
+    guard let raw = read(pendingAccount) else { return nil }
+    let parts = raw.split(separator: "\n", omittingEmptySubsequences: false)
+    guard parts.count == 3 else { return nil }
+    return [
+      "key_id": String(parts[0]),
+      "attestation": String(parts[1]),
+      "nonce": String(parts[2]),
+    ]
   }
+
+  static func savePending(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    guard let kid = args["keyId"] as? String,
+          let att = args["attestation"] as? String,
+          let nonce = args["nonce"] as? String else {
+      result(
+        FlutterError(
+          code: "bad_args",
+          message: "savePending expects keyId, attestation, nonce",
+          details: nil
+        )
+      )
+      return
+    }
+    write(pendingAccount, [kid, att, nonce].joined(separator: "\n"))
+    result(true)
+  }
+
+  // MARK: - 盖章
 
   static func generateKey(result: @escaping FlutterResult) {
     guard DCAppAttestService.shared.isSupported else {
@@ -451,7 +503,6 @@ final class AttestBridge {
       )
       return
     }
-    // 已有钥匙：绝不再生成第二把，直接还回去
     if let existing = keyId() {
       result(existing)
       return
@@ -459,7 +510,7 @@ final class AttestBridge {
     DCAppAttestService.shared.generateKey { keyId, error in
       DispatchQueue.main.async {
         if let keyId {
-          AttestBridge.saveKeyId(keyId)
+          AttestBridge.write(AttestBridge.keyAccount, keyId)
           result(keyId)
         } else {
           result(
@@ -474,29 +525,41 @@ final class AttestBridge {
     }
   }
 
-  // MARK: - 盖章
-
-  /// 证明：对「挑战串的原始字节」做 SHA256 摘要，交给苹果签一份证明
+  /// 证明：本机生成 32 字节随机串，对它的 SHA256 交给苹果签
   static func attest(call: FlutterMethodCall, result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
-    guard let kid = args["keyId"] as? String,
-          let challenge = args["challenge"] as? String,
-          let raw = Data(base64Encoded: challenge) else {
+    guard let kid = args["keyId"] as? String else {
       result(
         FlutterError(
           code: "bad_args",
-          message: "attest expects keyId and base64 challenge",
+          message: "attest expects keyId",
           details: nil
         )
       )
       return
     }
-
-    let hash = Data(SHA256.hash(data: raw))
+    var nonce = Data(count: 32)
+    let status = nonce.withUnsafeMutableBytes { buf -> Int32 in
+      SecRandomCopyBytes(kSecRandomDefault, 32, buf.baseAddress!)
+    }
+    guard status == errSecSuccess else {
+      result(
+        FlutterError(
+          code: "nonce_failed",
+          message: "random nonce failed",
+          details: nil
+        )
+      )
+      return
+    }
+    let hash = Data(SHA256.hash(data: nonce))
     DCAppAttestService.shared.attestKey(kid, clientDataHash: hash) { data, error in
       DispatchQueue.main.async {
         if let data {
-          result(data.base64EncodedString())
+          result([
+            "attestation": data.base64EncodedString(),
+            "nonce": nonce.base64EncodedString(),
+          ])
         } else {
           result(
             FlutterError(
@@ -510,27 +573,21 @@ final class AttestBridge {
     }
   }
 
-  /// 盖章：对「挑战串原始字节 + 请求内容」做 SHA256，由芯片签成 assertion
+  /// 盖章：对请求内容的 SHA256 由芯片签成 assertion（不再要随机串）
   static func assert(call: FlutterMethodCall, result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     guard let kid = args["keyId"] as? String,
-          let challenge = args["challenge"] as? String,
-          let payload = args["payload"] as? String,
-          let raw = Data(base64Encoded: challenge) else {
+          let payload = args["payload"] as? String else {
       result(
         FlutterError(
           code: "bad_args",
-          message: "assert expects keyId, base64 challenge and payload",
+          message: "assert expects keyId and payload",
           details: nil
         )
       )
       return
     }
-
-    var input = raw
-    input.append(Data(payload.utf8))
-    let hash = Data(SHA256.hash(data: input))
-
+    let hash = Data(SHA256.hash(data: Data(payload.utf8)))
     DCAppAttestService.shared.generateAssertion(kid, clientDataHash: hash) { data, error in
       DispatchQueue.main.async {
         if let data {
