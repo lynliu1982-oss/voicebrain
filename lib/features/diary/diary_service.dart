@@ -4,11 +4,14 @@
 /// 每天最多写 3 次，后写的覆盖前写的。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../ai/ai_qa_service.dart';
 import '../../data/diary_repository.dart';
 import '../../data/recording_repository.dart';
+import '../../data/relay_service.dart';
 
 /// 每天允许写几次
 const kDiaryWritesPerDay = 3;
@@ -82,6 +85,8 @@ class DiaryService {
     final qa = AiQaService();
     try {
       final draft = await qa.writeDiary(dayLabel: dayKey, notes: sources);
+      // 服务器已计一次用量，立刻重拉额度
+      unawaited(RelayService.instance.fetchQuota());
       if (draft == null) return DiaryWriteResult.failed;
       await diaryRepo.save(
         day: dayKey,

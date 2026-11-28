@@ -28,8 +28,6 @@ class AiConfig {
   /// 使用的模型
   static const model = 'deepseek-v4.1-flash';
 
-  /// ⚠️ 临时硬编码：上架前必须移除并改为服务端
-  static const apiKey = '7738ff0e1760f7d988982962d9b25d7b';
 
   /// 单次请求超时
   static const timeout = Duration(seconds: 45);

@@ -85,9 +85,9 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!mounted) return;
     setState(() {
       _planLabel = switch (status) {
-        PlanStatus.trial => 'Free trial · $days days left',
         PlanStatus.pro => 'Subscribed',
-        PlanStatus.free => 'Not subscribed',
+        _ when days <= 0 => 'Not subscribed',
+        _ => 'Free trial · $days days left',
       };
       _showQuota = status != PlanStatus.free;
       _askLeft = ask;
@@ -120,7 +120,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: 4),
                     Text(
                         _askLeft == null
-                            ? 'This week: syncing with server '
+                            ? 'This week: syncing… '
                                 '(key points + Ask AI + diary share 100)'
                             : 'This week: $_askLeft AI actions left '
                                 '(key points + Ask AI + diary share 100)',

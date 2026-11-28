@@ -6,15 +6,17 @@
 /// 页面没了任务照跑，页面回来了再接着显示结果。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/app_database.dart';
 import '../data/recording.dart';
 import '../data/recording_repository.dart';
-import '../data/subscription_service.dart';
 import 'ai_client.dart';
 import 'ai_qa_service.dart';
 import 'local_search.dart';
+import '../data/relay_service.dart';
 
 // ───────────────────────── Ask AI ─────────────────────────
 
@@ -69,6 +71,8 @@ class AskJobCenter extends ChangeNotifier {
       // ④ 只把问题 + 这几段发给模型
       final answer = await _qa.answerWithSnippets(q, snippets);
       await _saveHistory(q, answer.answer, notFound: answer.notFound);
+      // 服务器已计一次用量，立刻重拉额度
+      unawaited(RelayService.instance.fetchQuota());
 
       result = answer;
       busy = false;
@@ -153,6 +157,8 @@ class SummaryJobCenter extends ChangeNotifier {
 
     try {
       final draft = await _qa.summarize(recording.text);
+      // 服务器已计一次用量，立刻重拉额度
+      unawaited(RelayService.instance.fetchQuota());
 
       // 缺陷表要求：要点归纳里要有标题和原文时间，不复述原文
       final stamp = RecordingRepository.defaultTitle(recording.recordedAt);

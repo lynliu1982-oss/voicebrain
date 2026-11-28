@@ -1,3 +1,5 @@
+import CryptoKit
+import DeviceCheck
 import Flutter
 import Security
 import StoreKit
@@ -197,6 +199,13 @@ final class StoreKitBridge {
     ) {
       CalendarBridge.shared.register(with: calendarRegistrar.messenger())
     }
+
+    // 设备证明（App Attest）：登记与给请求盖章
+    if let attestRegistrar = engineBridge.pluginRegistry.registrar(
+      forPlugin: "VoiceBrainAttest"
+    ) {
+      AttestBridge.register(with: attestRegistrar.messenger())
+    }
   }
 }
 
@@ -306,6 +315,237 @@ final class CalendarBridge {
       default:
         store.requestAccess(to: .event) { granted, _ in
           DispatchQueue.main.async { completion(granted) }
+        }
+      }
+    }
+  }
+}
+
+/// 设备证明（App Attest）。
+///
+/// 规则（用户定稿）：
+/// - 芯片生成本地钥匙对，私钥不出芯片
+/// - 找苹果换一份盖章证明 → 交服务器备案 → 成功才存
+/// - 以后只读已有证明；调 AI 时用同一把钥匙给请求内容盖章
+/// - 同一时刻只有一次登记，绝不覆盖已有证明
+final class AttestBridge {
+  static func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "voicebrain/attest",
+      binaryMessenger: messenger
+    )
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "supported":
+        result(DCAppAttestService.shared.isSupported)
+      case "keyId":
+        result(AttestBridge.keyId())
+      case "registeredKeyId":
+        result(AttestBridge.registeredKeyId())
+      case "markRegistered":
+        AttestBridge.markRegistered()
+        result(true)
+      case "generateKey":
+        AttestBridge.generateKey(result: result)
+      case "attest":
+        AttestBridge.attest(call: call, result: result)
+      case "assert":
+        AttestBridge.assert(call: call, result: result)
+      case "clear":
+        AttestBridge.clear()
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  // MARK: - 钥匙对
+
+  private static let service = "com.lennywang1331.voicebrain.attest"
+  private static let account = "key_id"
+
+  static func keyId() -> String? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecReturnData as String: true,
+      kSecMatchLimit as String: kSecMatchLimitOne,
+    ]
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+          let data = item as? Data else { return nil }
+    return String(data: data, encoding: .utf8)
+  }
+
+  static func saveKeyId(_ keyId: String) {
+    let base: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+    ]
+    SecItemDelete(base as CFDictionary)
+    var add = base
+    add[kSecValueData as String] = Data(keyId.utf8)
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+    SecItemAdd(add as CFDictionary, nil)
+  }
+
+  /// 备案成功的标记（跟证明一起存钥匙串，卸载重装不丢）
+  private static let registeredAccount = "registered"
+
+  static func isRegistered() -> Bool {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: registeredAccount,
+      kSecReturnData as String: true,
+      kSecMatchLimit as String: kSecMatchLimitOne,
+    ]
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+          let data = item as? Data,
+          let text = String(data: data, encoding: .utf8) else { return false }
+    return text == "1"
+  }
+
+  /// 只有拿到 keyId 且服务器备案成功时才有 keyId 返回
+  static func registeredKeyId() -> String? {
+    guard isRegistered() else { return nil }
+    return keyId()
+  }
+
+  static func markRegistered() {
+    let base: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: registeredAccount,
+    ]
+    SecItemDelete(base as CFDictionary)
+    var add = base
+    add[kSecValueData as String] = Data("1".utf8)
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+    SecItemAdd(add as CFDictionary, nil)
+  }
+
+  static func clear() {
+    for acc in [account, registeredAccount] {
+      let base: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: service,
+        kSecAttrAccount as String: acc,
+      ]
+      SecItemDelete(base as CFDictionary)
+    }
+  }
+
+  static func generateKey(result: @escaping FlutterResult) {
+    guard DCAppAttestService.shared.isSupported else {
+      result(
+        FlutterError(
+          code: "unsupported",
+          message: "App Attest is not supported on this device",
+          details: nil
+        )
+      )
+      return
+    }
+    // 已有钥匙：绝不再生成第二把，直接还回去
+    if let existing = keyId() {
+      result(existing)
+      return
+    }
+    DCAppAttestService.shared.generateKey { keyId, error in
+      DispatchQueue.main.async {
+        if let keyId {
+          AttestBridge.saveKeyId(keyId)
+          result(keyId)
+        } else {
+          result(
+            FlutterError(
+              code: "key_failed",
+              message: error?.localizedDescription ?? "generateKey failed",
+              details: nil
+            )
+          )
+        }
+      }
+    }
+  }
+
+  // MARK: - 盖章
+
+  /// 证明：对「挑战串的原始字节」做 SHA256 摘要，交给苹果签一份证明
+  static func attest(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    guard let kid = args["keyId"] as? String,
+          let challenge = args["challenge"] as? String,
+          let raw = Data(base64Encoded: challenge) else {
+      result(
+        FlutterError(
+          code: "bad_args",
+          message: "attest expects keyId and base64 challenge",
+          details: nil
+        )
+      )
+      return
+    }
+
+    let hash = Data(SHA256.hash(data: raw))
+    DCAppAttestService.shared.attestKey(kid, clientDataHash: hash) { data, error in
+      DispatchQueue.main.async {
+        if let data {
+          result(data.base64EncodedString())
+        } else {
+          result(
+            FlutterError(
+              code: "attest_failed",
+              message: error?.localizedDescription ?? "attestKey failed",
+              details: nil
+            )
+          )
+        }
+      }
+    }
+  }
+
+  /// 盖章：对「挑战串原始字节 + 请求内容」做 SHA256，由芯片签成 assertion
+  static func assert(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    guard let kid = args["keyId"] as? String,
+          let challenge = args["challenge"] as? String,
+          let payload = args["payload"] as? String,
+          let raw = Data(base64Encoded: challenge) else {
+      result(
+        FlutterError(
+          code: "bad_args",
+          message: "assert expects keyId, base64 challenge and payload",
+          details: nil
+        )
+      )
+      return
+    }
+
+    var input = raw
+    input.append(Data(payload.utf8))
+    let hash = Data(SHA256.hash(data: input))
+
+    DCAppAttestService.shared.generateAssertion(kid, clientDataHash: hash) { data, error in
+      DispatchQueue.main.async {
+        if let data {
+          result([
+            "assertion": data.base64EncodedString(),
+            "hash": hash.base64EncodedString(),
+          ])
+        } else {
+          result(
+            FlutterError(
+              code: "assert_failed",
+              message: error?.localizedDescription ?? "generateAssertion failed",
+              details: nil
+            )
+          )
         }
       }
     }

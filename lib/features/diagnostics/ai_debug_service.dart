@@ -99,11 +99,7 @@ class AiDebugService {
   final RecordingRepository _repo;
 
   /// 打码后的 key，用于展示请求参数
-  static String get maskedKey {
-    final k = AiConfig.apiKey;
-    if (k.length <= 8) return '***';
-    return '${k.substring(0, 6)}${'*' * 20}${k.substring(k.length - 4)}';
-  }
+  static String get maskedKey => '<本机芯片盖章，不带任何密钥>';
 
   /// 跑完整四步。任何一步失败就返回（不静默继续）。
   ///
@@ -248,7 +244,8 @@ class AiDebugService {
     final bodyForDisplay = Map<String, Object>.from(requestBody);
     final headersForDisplay = {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer ${maskedKey}',
+      'X-Attest-Key-Id': maskedKey,
+      'X-Attest-Assertion': '（芯片盖章）',
     };
 
     steps.add(DebugStepResult(

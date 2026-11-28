@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../ai/ai_jobs.dart';
 import '../../ai/ai_qa_service.dart';
 import '../../data/app_database.dart';
+import '../../data/relay_service.dart';
 import '../../data/subscription_service.dart';
 import '../detail/recording_detail_page.dart';
 import '../paywall/ai_gate.dart';
@@ -42,7 +43,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
   @override
   void initState() {
     super.initState();
-    _refreshQuota();
+    _fetchQuota();
     _loadHistory();
     _jobs.addListener(_onJobChanged);
     // 从首页搜索框按回车进来：自动把这句问出去
@@ -57,7 +58,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
     if (!mounted) return;
     setState(() {});
     if (!_jobs.busy) {
-      _refreshQuota();
+      _fetchQuota();
       _loadHistory();
     }
   }
@@ -101,7 +102,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
     super.dispose();
   }
 
-  Future<void> _refreshQuota() async {
+  Future<void> _fetchQuota() async {
     final svc = SubscriptionService.instance;
     final can = await svc.canUseAi();
     final remain = await svc.askRemaining();
@@ -123,6 +124,9 @@ class _AiBrainPageState extends State<AiBrainPage> {
 
     // 交给单例跑：用户关页/返回都不会中断
     await _jobs.run(q);
+    // 每次使用后立刻回服务器重新拉，保证显示的就是服务器当前值
+    await RelayService.instance.fetchQuota();
+    await _fetchQuota();
   }
 
   void _showPaywall() => showPaywallSheet(context);
@@ -164,7 +168,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
               child: Text(
                 _canUse
                     ? (_askRemaining == null
-                        ? 'Quota syncing'
+                        ? 'Syncing…'
                         : '$_askRemaining left this week')
                     : 'Not subscribed',
                 style: TextStyle(

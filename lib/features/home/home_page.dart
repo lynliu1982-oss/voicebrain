@@ -760,17 +760,26 @@ class _HomePageState extends State<HomePage> {
           const Divider(height: 1, thickness: 1, color: Color(0xFFE6E2D8)),
           const SizedBox(height: 6),
 
-          // 版本号（右边的小齿轮已去掉：改成连点左上角 logo 7 下进设置）
+          // 版本号位置改为每周 AI 剩余次数：只认服务器返回值，
+          // 没返回就显示未返回值，本地不编 0（版本号挪到设置页看）
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text(
-                AppVersion.label,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: _muted,
-                ),
+              FutureBuilder<int?>(
+                future: SubscriptionService.instance.askRemaining(),
+                builder: (context, snap) {
+                  final v = snap.data;
+                  return Text(
+                    v == null
+                        ? 'AI remaining: syncing…'
+                        : 'AI remaining this week: $v',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: _muted,
+                    ),
+                  );
+                },
               ),
               const SizedBox(width: 10),
             ],

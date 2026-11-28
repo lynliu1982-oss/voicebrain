@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 
 import 'ai_config.dart';
 import '../data/app_database.dart';
+import '../data/attest_service.dart';
 import '../data/relay_service.dart';
 import '../features/legal/ai_consent.dart';
 
@@ -95,14 +96,22 @@ class AiClient {
     var status = 0;
 
     try {
-      // 身份凭证用服务器发的设备令牌；没领到才退回旧 key（过渡期）
-      final token = await RelayService.instance.ensureToken() ?? AiConfig.apiKey;
+      // 身份凭证：本机芯片给这次请求内容盖章（App Attest）
+      final auth = await DeviceAttestService.instance.signHeaders(
+        jsonEncode(body),
+      );
+      if (auth == null) {
+        throw const AiException(
+          AiErrorKind.auth,
+          'Device not registered. Restart the app and try again.',
+        );
+      }
       final resp = await _client
           .post(
             Uri.parse(AiConfig.apiBaseUrl),
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token',
+              ...auth,
             },
             body: jsonEncode(body),
           )
@@ -228,12 +237,21 @@ class AiClient {
     final sw = Stopwatch()..start();
 
     try {
+      final auth = await DeviceAttestService.instance.signHeaders(
+        jsonEncode(body),
+      );
+      if (auth == null) {
+        throw const AiException(
+          AiErrorKind.auth,
+          'Device not registered. Restart the app and try again.',
+        );
+      }
       final resp = await _client
           .post(
             Uri.parse(AiConfig.apiBaseUrl),
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer ${AiConfig.apiKey}',
+              ...auth,
             },
             body: jsonEncode(body),
           )
@@ -316,9 +334,13 @@ class AiClient {
         case RelayDeny.quotaExceeded:
           return const AiException(
               AiErrorKind.rateLimit, 'Weekly AI quota used up.');
-        case RelayDeny.trialExpired:
+        case RelayDeny.subscriptionRequired:
           return const AiException(
               AiErrorKind.auth, 'Your 7-day free trial has ended.');
+        case RelayDeny.unknownDevice:
+          return const AiException(
+              AiErrorKind.auth,
+              'Device not registered. Restart the app and try again.');
         case RelayDeny.unauthorized:
           return const AiException(
               AiErrorKind.auth, 'Device not recognised, please reopen the app.');

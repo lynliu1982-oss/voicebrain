@@ -82,8 +82,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   Future<void> _onResume() async {
     if (_loading) return;
-    // 回到前台先跟服务器对一次次数，别拿着旧数字判断
-    await RelayService.instance.refreshQuota();
+    // 回到前台：向苹果补查一次订阅（防中途到期），再跟服务器对一次次数
+    await IapService.instance.refreshEntitlement();
+    await RelayService.instance.fetchQuota();
     if (!mounted) return;
     if (_paywallOpen) return;
     final pro = await _isPro();
