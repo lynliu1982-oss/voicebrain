@@ -37,26 +37,6 @@ final class StoreKitBridge {
             )
           )
         }
-      case "deviceToken":
-        result(StoreKitBridge.deviceToken())
-      case "setDeviceToken":
-        if let t = call.arguments as? String {
-          StoreKitBridge.setDeviceToken(t)
-          result(true)
-        } else {
-          result(
-            FlutterError(
-              code: "bad_args",
-              message: "setDeviceToken expects string",
-              details: nil
-            )
-          )
-        }
-      case "entitlementJWS":
-        Task {
-          let jws = await StoreKitBridge.entitlementJWS()
-          DispatchQueue.main.async { result(jws) }
-        }
       case "entitlementState":
         Task {
           let state = await StoreKitBridge.entitlementState()
@@ -106,47 +86,6 @@ final class StoreKitBridge {
   }
 
   // MARK: - 设备令牌（服务器发的，Keychain 存）
-
-  private static let deviceService = "com.lennywang1331.voicebrain.device"
-  private static let deviceAccount = "relay_token"
-
-  static func deviceToken() -> String? {
-    let query: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: deviceService,
-      kSecAttrAccount as String: deviceAccount,
-      kSecReturnData as String: true,
-      kSecMatchLimit as String: kSecMatchLimitOne,
-    ]
-    var item: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-          let data = item as? Data else { return nil }
-    return String(data: data, encoding: .utf8)
-  }
-
-  static func setDeviceToken(_ token: String) {
-    let base: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: deviceService,
-      kSecAttrAccount as String: deviceAccount,
-    ]
-    SecItemDelete(base as CFDictionary)
-    var add = base
-    add[kSecValueData as String] = Data(token.utf8)
-    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-    SecItemAdd(add as CFDictionary, nil)
-  }
-
-  /// 当前有效订阅的签名交易（JWS），上交给中继验签用
-  static func entitlementJWS() async -> String? {
-    for await item in Transaction.currentEntitlements {
-      guard case .verified(let tx) = item else { continue }
-      guard tx.productType == .autoRenewable else { continue }
-      if tx.revocationDate != nil { continue }
-      return item.jwsRepresentation
-    }
-    return nil
-  }
 
   /// 会员判定的三值答复：active / none / unknown。
   ///

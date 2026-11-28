@@ -1,11 +1,13 @@
 /// 设备登记：本机钥匙对 + 苹果盖章证明（App Attest）。
 ///
-/// 规则（用户定稿 + 第二次审批 B1/H1/H5）：
+/// 规则（用户定稿 + 第二次审批 B1/H1/H5 + 第三次审批建议）：
 /// - 第一次开机：芯片生成钥匙对 → 找苹果换证明 → 交服务器备案
 /// - 证明先存钥匙串（临时区）再上报；服务器没成功也保留，下次开机重投，不重新盖章
 /// - 三个状态分开存：钥匙号 / 证明（含随机串）/ 已备案
 /// - 是否跳过备案只看「已备案」；只有证明丢失或损坏才删钥匙重来
 /// - 同一会话内对服务器失败最多重投一次，仍失败按「未登记」，不循环
+/// - 服务器明确判「证明无效」（4xx）时，清掉证明与钥匙、重生成一把，
+///   整个会话只重生成一次，避免「每开机重投同一份、永远登记不上」
 /// - 调 AI 时不向服务器要随机串，直接对请求内容算摘要盖章
 library;
 
@@ -19,6 +21,9 @@ import 'package:http/http.dart' as http;
 
 import 'server_config.dart';
 
+/// 备案结果三分：成功 / 本次没答复（可再投一次）/ 明确拒绝（证明无效）
+enum _Verdict { ok, transient, invalid }
+
 class DeviceAttestService {
   DeviceAttestService._();
 
@@ -28,6 +33,9 @@ class DeviceAttestService {
 
   /// 单飞：同一时刻只允许一次登记
   Future<bool>? _inflight;
+
+  /// 本次运行是否已经「清钥匙重生成」过一次（防止死循环）
+  bool _freshRetried = false;
 
   bool get _isIos => !kIsWeb && Platform.isIOS;
 
@@ -59,18 +67,21 @@ class DeviceAttestService {
           await _channel.invokeMethod<bool>('supported') ?? false;
       if (!supported) return false;
 
-      // 之前盖过章但没报成功：证明还在临时区，直接重投，绝不重新盖章
+      // 1) 之前盖过章但没报成功：证明还在临时区，先重投，绝不重新盖章
       final pending =
           await _channel.invokeMapMethod<String, dynamic>('pending');
       if (pending != null) {
-        if (await _submit(pending)) {
-          await _channel.invokeMethod('markRegistered');
-          await _channel.invokeMethod('clearPending');
-          return true;
-        }
-        return false;
+        final verdict = await _submit(pending);
+        if (verdict == _Verdict.ok) return _settle();
+        // 服务器明确判无效：这把钥匙在服务器侧永远认不上。
+        // 丢掉证明与钥匙，往下重新生成一把；整个会话只做一次。
+        if (verdict != _Verdict.invalid || _freshRetried) return false;
+        _freshRetried = true;
+        await _channel.invokeMethod('clearPending');
+        await _channel.invokeMethod('clearKey');
       }
 
+      // 2) 全新走一遍：生成钥匙 → 苹果盖章 → 先落盘 → 再上报
       var keyId = await _channel.invokeMethod<String>('keyId');
       if (keyId == null || keyId.isEmpty) {
         keyId = await _channel.invokeMethod<String>('generateKey');
@@ -88,27 +99,39 @@ class DeviceAttestService {
         if (stamped == null) return false;
       }
 
-      // 先落盘再上报：证明丢了就再也拿不回来
+      // 证明丢了就再也拿不回来，先落盘再上报
       await _channel.invokeMethod('savePending', {
         'keyId': keyId,
         'attestation': stamped['attestation'],
         'nonce': stamped['nonce'],
       });
 
-      if (await _submit({
+      final verdict = await _submit({
         'key_id': keyId,
         'attestation': stamped['attestation'],
         'nonce': stamped['nonce'],
-      })) {
-        await _channel.invokeMethod('markRegistered');
+      });
+      if (verdict == _Verdict.ok) return _settle();
+
+      if (verdict == _Verdict.invalid && !_freshRetried) {
+        // 刚拿的证明就被判无效：清掉这把，本会话不再继续（避免死循环）
+        _freshRetried = true;
         await _channel.invokeMethod('clearPending');
-        return true;
+        await _channel.invokeMethod('clearKey');
+        debugPrint('attest: server rejected this key, key cleared');
       }
       return false;
     } catch (e) {
       debugPrint('attest register error: $e');
       return false;
     }
+  }
+
+  /// 服务器认了：标记已备案、删掉临时证明
+  Future<bool> _settle() async {
+    await _channel.invokeMethod('markRegistered');
+    await _channel.invokeMethod('clearPending');
+    return true;
   }
 
   /// 找苹果盖章。返回证明与本次随机串，失败返回 null。
@@ -123,8 +146,12 @@ class DeviceAttestService {
     }
   }
 
-  /// 交给服务器备案。按应答字段判定，不看状态码；失败重投一次。
-  Future<bool> _submit(Map<String, dynamic> payload) async {
+  /// 交给服务器备案。按应答字段判定，不看状态码；没给结论可再投一次。
+  ///
+  /// 4xx（429 除外）= 服务器明确拒绝，同一份证明再投也没用，判 invalid；
+  /// 5xx / 429 / 超时 / 断网 = 本次没答复，判 transient。
+  Future<_Verdict> _submit(Map<String, dynamic> payload) async {
+    final sent = payload['key_id'] ?? payload['keyId'];
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final resp = await http
@@ -132,33 +159,53 @@ class DeviceAttestService {
               Uri.parse('$serverBaseUrl/v1/device/attest'),
               headers: {'Content-Type': 'application/json'},
               body: jsonEncode({
-                'key_id': payload['key_id'] ?? payload['keyId'],
+                'key_id': sent,
                 'attestation': payload['attestation'],
                 'nonce': payload['nonce'],
                 'platform': 'ios',
               }),
             )
             .timeout(const Duration(seconds: 20));
-        if (resp.statusCode == 200) {
-          final j = jsonDecode(utf8.decode(resp.bodyBytes));
-          if (j is Map && j['registered'] == true) {
-            final echoed = j['key_id'];
-            final sent = payload['key_id'] ?? payload['keyId'];
-            if (echoed is String && echoed.isNotEmpty && echoed != sent) {
-              debugPrint('attest register: key_id mismatch');
-              return false;
-            }
-            return true;
-          }
-          debugPrint('attest register: body not registered');
-          return false;
+
+        final code = resp.statusCode;
+        if (code == 429 || code >= 500) {
+          debugPrint('attest: server busy $code, retrying');
+          continue;
         }
-        debugPrint('attest register failed: ${resp.statusCode}');
+        if (code >= 400) {
+          debugPrint('attest rejected: $code ${_bodyText(resp)}');
+          return _Verdict.invalid;
+        }
+
+        final j = _decode(resp.bodyBytes);
+        if (j is Map && j['registered'] == true) {
+          final echoed = j['key_id'];
+          if (echoed is String && echoed.isNotEmpty && echoed != sent) {
+            debugPrint('attest register: key_id mismatch');
+            return _Verdict.transient;
+          }
+          return _Verdict.ok;
+        }
+        debugPrint('attest register: body not registered');
+        return _Verdict.transient;
       } catch (e) {
         debugPrint('attest submit error: $e');
       }
     }
-    return false;
+    return _Verdict.transient;
+  }
+
+  Object? _decode(List<int> bytes) {
+    try {
+      return jsonDecode(utf8.decode(bytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _bodyText(http.Response resp) {
+    final text = resp.body;
+    return text.length > 200 ? text.substring(0, 200) : text;
   }
 
   /// 调 AI 前给请求内容盖章，返回要带的请求头。

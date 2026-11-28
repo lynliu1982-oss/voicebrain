@@ -67,6 +67,10 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       _stage = done ? _Stage.home : _Stage.onboarding;
       _loading = false;
     });
+    // 首帧可见就按上次结论弹（不等苹果答复），后台查完是会员再自动关掉
+    if (!pro && _stage == _Stage.home) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pushPaywall());
+    }
     unawaited(_refreshInBackground(pro: pro));
   }
 
@@ -83,8 +87,14 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     }
     unawaited(RelayService.instance.fetchQuota());
     if (!mounted) return;
+    if (isPro) {
+      if (_paywallOpen) {
+        _paywallOpen = false;
+        Navigator.of(context).maybePop();
+      }
+      return;
+    }
     if (_stage != _Stage.home) return;
-    if (isPro) return;
     await _pushPaywall();
   }
 
@@ -144,6 +154,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
           await _markDone();
           if (!mounted) return;
           setState(() => _stage = _Stage.home);
+          WidgetsBinding.instance.addPostFrameCallback((_) => _pushPaywall());
           unawaited(_refreshInBackground());
         },
       );
