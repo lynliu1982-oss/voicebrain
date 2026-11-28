@@ -177,7 +177,12 @@ class DeviceAttestService {
           debugPrint('attest rejected: $code $errCode ${_bodyText(resp)}');
           // 只有服务器明确判「证明无效」才清钥匙重生成；
           // 参数错、平台写错这类是配置问题，清钥匙只会越修越乱
-          if (errCode == 'attestation_invalid') return _Verdict.invalid;
+          // 服务器现在回 attestation_invalid，新约定写 invalid_attestation，
+          // 两者是同一个意思；等服务器定稿后只留一个
+          if (errCode == 'attestation_invalid' ||
+              errCode == 'invalid_attestation') {
+            return _Verdict.invalid;
+          }
           return _Verdict.transient;
         }
 
