@@ -162,7 +162,7 @@ class DeviceAttestService {
                 'key_id': sent,
                 'attestation': payload['attestation'],
                 'nonce': payload['nonce'],
-                'platform': 'ios',
+                'platform': 'apple',
               }),
             )
             .timeout(const Duration(seconds: 20));
@@ -173,8 +173,12 @@ class DeviceAttestService {
           continue;
         }
         if (code >= 400) {
-          debugPrint('attest rejected: $code ${_bodyText(resp)}');
-          return _Verdict.invalid;
+          final errCode = _errorCode(resp.bodyBytes);
+          debugPrint('attest rejected: $code $errCode ${_bodyText(resp)}');
+          // 只有服务器明确判「证明无效」才清钥匙重生成；
+          // 参数错、平台写错这类是配置问题，清钥匙只会越修越乱
+          if (errCode == 'attestation_invalid') return _Verdict.invalid;
+          return _Verdict.transient;
         }
 
         final j = _decode(resp.bodyBytes);
@@ -193,6 +197,16 @@ class DeviceAttestService {
       }
     }
     return _Verdict.transient;
+  }
+
+  String? _errorCode(List<int> bytes) {
+    final j = _decode(bytes);
+    if (j is Map && j['error'] is Map) {
+      final c = (j['error'] as Map)['code'];
+      if (c is String) return c;
+    }
+    if (j is Map && j['code'] is String) return j['code'] as String;
+    return null;
   }
 
   Object? _decode(List<int> bytes) {
