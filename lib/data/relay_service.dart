@@ -52,7 +52,12 @@ class RelayService {
         headers: {'X-Attest-Key-Id': keyId},
       ).timeout(const Duration(seconds: 15));
       if (resp.statusCode != 200) {
-        debugPrint('quota fetch failed: ${resp.statusCode}');
+        final code = errorCodeOf(utf8.decode(resp.bodyBytes, allowMalformed: true));
+        debugPrint('quota fetch failed: ${resp.statusCode} $code');
+        // 服务器不认识这台设备：清本机登记，下次开机重新备案
+        if (code == 'unknown_device') {
+          await DeviceAttestService.instance.forgetRegistration();
+        }
         return null;
       }
       final decoded = jsonDecode(utf8.decode(resp.bodyBytes));

@@ -254,6 +254,21 @@ class DeviceAttestService {
     }
   }
 
+  /// 服务器说「不认识这台设备」时调用：清掉钥匙、临时证明、已备案标记，
+  /// 下次开机重新生成钥匙并重走一遍备案。一次运行只清一次，避免反复折腾。
+  bool _forgotThisRun = false;
+
+  Future<void> forgetRegistration() async {
+    if (_forgotThisRun) return;
+    _forgotThisRun = true;
+    try {
+      await _channel.invokeMethod('clear');
+      debugPrint('attest: server forgot this device, local registration cleared');
+    } catch (e) {
+      debugPrint('attest: clear failed $e');
+    }
+  }
+
   /// 调试用：丢掉本机证明（只在带开发者工具的测试包里挂入口）
   Future<void> debugReset() async {
     try {

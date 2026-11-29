@@ -338,6 +338,8 @@ class AiClient {
           return const AiException(
               AiErrorKind.auth, 'Your 7-day free trial has ended.');
         case RelayDeny.unknownDevice:
+          // 服务器丢了这台设备的记录：清本机登记，下次开机重新备案一次
+          unawaited(DeviceAttestService.instance.forgetRegistration());
           return const AiException(
               AiErrorKind.auth,
               'Device not registered. Restart the app and try again.');
