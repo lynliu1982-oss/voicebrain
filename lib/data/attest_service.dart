@@ -71,8 +71,9 @@ class DeviceAttestService {
       // 有钥匙不等于服务器认：问一次服务器（本地不猜，避免两笔账不同步）
       final known = await _probeQuota(existing);
       if (known != _QuotaProbe.unknownDevice) return true;
-      // 服务器明确不认识这把钥匙：清掉，下面重新走一遍备案
-      await _channel.invokeMethod('clear');
+      // 服务器明确不认识这把钥匙：换一把，但清和建必须一步完成，
+      // 手机不允许停在「没有钥匙」的状态
+      if (!await _rotateKey()) return false;
     }
     if (!_isIos) return false;
 
@@ -97,8 +98,7 @@ class DeviceAttestService {
           return false;
         }
         _freshRetried = true;
-        await _channel.invokeMethod('clearPending');
-        await _channel.invokeMethod('clearKey');
+        if (!await _rotateKey()) return false;
       }
 
       // 2) 全新走一遍：生成钥匙 → 苹果盖章 → 先落盘 → 再上报
@@ -114,9 +114,9 @@ class DeviceAttestService {
       var stamped = await _attest(keyId);
       if (stamped == null) {
         // 证明拿不到：可能这把钥匙在旧版本里已经盖过章。
-        // 只有这种情况才删钥匙重新生成一把，随后再走一次完整流程。
-        await _channel.invokeMethod('clearKey');
-        keyId = await _channel.invokeMethod<String>('generateKey');
+        // 只有这种情况才换一把，换的时候清和建一步完成。
+        if (!await _rotateKey()) return false;
+        keyId = await _channel.invokeMethod<String>('keyId');
         if (keyId == null || keyId.isEmpty) {
           lastError = 'key generation failed after retry';
           return false;
@@ -140,11 +140,10 @@ class DeviceAttestService {
       if (verdict == _Verdict.ok) return _settle();
 
       if (verdict == _Verdict.invalid && !_freshRetried) {
-        // 刚拿的证明就被判无效：清掉这把，本会话不再继续（避免死循环）
+        // 刚拿的证明就被判无效：换一把（清完立刻存新的），本会话不再继续
         _freshRetried = true;
-        await _channel.invokeMethod('clearPending');
-        await _channel.invokeMethod('clearKey');
-        debugPrint('attest: server rejected this key, key cleared');
+        await _rotateKey();
+        debugPrint('attest: server rejected this key, rotated');
       }
       return false;
     } catch (e) {
@@ -175,6 +174,25 @@ class DeviceAttestService {
       return _QuotaProbe.unclear;
     } catch (_) {
       return _QuotaProbe.unclear;
+    }
+  }
+
+  /// 清掉旧钥匙、立刻生成并存好一把新钥匙。
+  /// 手机端不允许出现「没有钥匙」的状态：清和建必须成对出现，
+  /// 只清不建，下一次点 AI 就会被判未登记。
+  Future<bool> _rotateKey() async {
+    try {
+      await _channel.invokeMethod('clearPending');
+      await _channel.invokeMethod('clearKey');
+      final kid = await _channel.invokeMethod<String>('generateKey');
+      if (kid == null || kid.isEmpty) {
+        lastError = 'key generation failed after clear';
+        return false;
+      }
+      return true;
+    } catch (e) {
+      lastError = 'key rotation failed: $e';
+      return false;
     }
   }
 
@@ -325,6 +343,8 @@ class DeviceAttestService {
     } catch (e) {
       debugPrint('attest: clear failed $e');
     }
+    // 清完立刻补一把新钥匙并重备案，手机不能空着钥匙等到下次开机
+    await ensureRegistered();
   }
 
   /// 调试用：丢掉本机证明（只在带开发者工具的测试包里挂入口）
