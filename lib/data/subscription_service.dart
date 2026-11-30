@@ -58,6 +58,9 @@ class SubscriptionService {
   /// 测试用：把每周上限改掉（只在开发者工具里挂入口，仅显示用）
   static const _kAiLimit = 'ai_limit_override';
 
+  /// 测试用：强制试用起点（只由设置页测试卡写入，正式包永不读）
+  static const _kTrialOverride = 'trial_override_at';
+
   /// 与苹果 StoreKit 2 通话的通道（见 AppDelegate.swift）
   static const MethodChannel _storeChannel =
       MethodChannel('voicebrain/storekit');
@@ -75,6 +78,15 @@ class SubscriptionService {
   /// 卸载重装后还在，所以只有第一次装的人能拿到 7 天。
   Future<int> _ensureTrialStart() async {
     final p = await _p;
+    // 测试包：设置页压的「强制起点」优先，保证归零/到期/过期一定按下去生效；
+    // 正式包 kDevTools 为 false，这段永远不会走，真实判定仍只看钥匙串。
+    if (kDevTools) {
+      final forced = p.getInt(_kTrialOverride);
+      if (forced != null) {
+        await p.setInt(_kFirstLaunch, forced);
+        return forced;
+      }
+    }
     final local = p.getInt(_kFirstLaunch);
 
     if (_isIos) {
@@ -288,16 +300,26 @@ class SubscriptionService {
   /// 调试用：把试用起点改成「ago 之前」（测试包才能用）。
   /// 传 Duration.zero 就是归零（从今天重新计 7 天）；
   /// 传 7 天就是正好到期；传 8 天就是已过期。
+  /// 顺带把会员标记压回 false，否则「Mark as subscriber」会一直压住试用，
+  /// 让人以为开关没生效。
   Future<void> debugSetTrialAgo(Duration ago) async {
     if (!kDevTools) return;
-    final ts = DateTime.now().subtract(ago).millisecondsSinceEpoch;
     final p = await _p;
+    final ts = DateTime.now().subtract(ago).millisecondsSinceEpoch;
+    await p.setBool(_kPro, false);
+    await p.setInt(_kTrialOverride, ts);
     await p.setInt(_kFirstLaunch, ts);
     if (_isIos) {
       try {
         await _storeChannel.invokeMethod('setTrialStart', ts);
       } catch (_) {}
     }
+  }
+
+  /// 调试用：清掉强制起点，回到真实钥匙串时间（测试包才能用）
+  Future<void> debugClearTrialOverride() async {
+    if (!kDevTools) return;
+    await (await _p).remove(_kTrialOverride);
   }
 
   /// 调试用：重置试用起点（测试包才能用）

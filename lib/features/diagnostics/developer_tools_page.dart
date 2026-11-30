@@ -173,7 +173,8 @@ class _TrialTesterCardState extends State<TrialTesterCard> {
 
   Future<void> _clearPro() async {
     await SubscriptionService.instance.debugSetPro(false);
-    await _refresh('Subscriber flag cleared');
+    await SubscriptionService.instance.debugClearTrialOverride();
+    await _refresh('Subscriber flag + forced trial start cleared');
   }
 
   @override
