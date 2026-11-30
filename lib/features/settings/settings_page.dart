@@ -14,7 +14,7 @@ import '../diagnostics/developer_tools_page.dart';
 import '../diagnostics/llm_log_page.dart';
 import '../legal/ai_consent.dart';
 import '../onboarding/onboarding_replay.dart';
-import '../paywall/paywall_sheet.dart';
+import '../paywall/ai_gate.dart';
 import '../recorder/transcript_mode.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -131,13 +131,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
-                      onPressed: () {
-                        showModalBottomSheet<void>(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const PaywallSheet(),
-                        ).then((_) => _loadPlan());
+                      onPressed: () async {
+                        await showPaywall(context);
+                        await _loadPlan();
                       },
                       child: const Text('View plans'),
                     ),

@@ -18,7 +18,7 @@ import 'data/relay_service.dart';
 import 'data/subscription_service.dart';
 import 'features/home/home_page.dart';
 import 'features/onboarding/onboarding_page.dart';
-import 'features/paywall/paywall_sheet.dart';
+import 'features/onboarding/paywall_page.dart';
 
 class AppRoot extends StatefulWidget {
   const AppRoot({super.key});
@@ -119,17 +119,20 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     if (_stage == _Stage.home) await _pushPaywall();
   }
 
-  /// 在主页上弹一层可关闭的付费墙（试用期内也弹，关掉继续用）
+  /// 整页盖住付费墙（试用期内也弹，关掉继续用）
   Future<void> _pushPaywall() async {
     if (_paywallOpen) return;
     _paywallOpen = true;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: true,
-      enableDrag: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const PaywallSheet(),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (ctx) => PaywallPage(
+          headline: 'Trial ended',
+          subline: 'Recording, transcription and reading your notes stay free. '
+              'AI answers, key points and diary need a plan.',
+          onDone: () => Navigator.of(ctx).pop(),
+        ),
+      ),
     );
     _paywallOpen = false;
   }

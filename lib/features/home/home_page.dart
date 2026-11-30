@@ -650,7 +650,7 @@ class _HomePageState extends State<HomePage> {
                     if (!_isPro)
                       GestureDetector(
                         onTap: () async {
-                          showPaywallSheet(context);
+                          await showPaywall(context);
                           // 回来后再看一次订阅状态，买成功就把标签收掉
                           await Future<void>.delayed(
                               const Duration(milliseconds: 800));

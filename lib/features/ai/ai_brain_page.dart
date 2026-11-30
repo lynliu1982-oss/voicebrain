@@ -129,7 +129,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
     await _fetchQuota();
   }
 
-  void _showPaywall() => showPaywallSheet(context);
+  void _showPaywall() => showPaywall(context);
 
   /// 点出处 → 跳到那条录音，并尽量定位到原句（第 13 条）
   Future<void> _openSource(AnswerSource src) async {

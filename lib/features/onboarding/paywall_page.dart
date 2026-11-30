@@ -18,10 +18,21 @@ import '../legal/legal_pages.dart';
 import 'star_logo.dart';
 
 class PaywallPage extends StatefulWidget {
-  const PaywallPage({super.key, required this.onDone});
+  const PaywallPage({
+    super.key,
+    required this.onDone,
+    this.headline,
+    this.subline,
+  });
 
   /// 订阅成功 或 关掉付费墙
   final VoidCallback onDone;
+
+  /// 顶部大字（默认 FREE）；试用结束等场景传自己的说法
+  final String? headline;
+
+  /// 大字下面那行小字（默认 for 7 days）
+  final String? subline;
 
   @override
   State<PaywallPage> createState() => _PaywallPageState();
@@ -329,16 +340,16 @@ class _PaywallPageState extends State<PaywallPage> {
             ],
           ),
           const SizedBox(height: 17),
-          const Text(
-            'FREE',
+          Text(
+            widget.headline ?? 'FREE',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 75,
-              height: 0.92,
+              fontSize: widget.headline == null ? 75 : 34,
+              height: 0.98,
               fontWeight: FontWeight.w800,
-              letterSpacing: -3,
-              color: Color(0xFFFBF7EA),
-              shadows: [
+              letterSpacing: widget.headline == null ? -3 : -0.6,
+              color: const Color(0xFFFBF7EA),
+              shadows: const [
                 Shadow(
                   color: Color(0x29000000),
                   blurRadius: 16,
@@ -348,10 +359,10 @@ class _PaywallPageState extends State<PaywallPage> {
             ),
           ),
           const SizedBox(height: 7),
-          const Text(
-            'for 7 days',
+          Text(
+            widget.subline ?? 'for 7 days',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 13,
               height: 1.2,
               fontWeight: FontWeight.w600,
@@ -361,20 +372,22 @@ class _PaywallPageState extends State<PaywallPage> {
           ),
           const SizedBox(height: 10),
           // 苹果 3.1.2：免费试用要写清楚谁有资格，否则回头客以为还能白拿 7 天
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 18),
-            child: Text(
-              'This free trial is for new users only. If you have had a '
-              'trial or a subscription before, your plan starts and bills '
-              'right away.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10.5,
-                height: 1.35,
-                color: Color(0xB3F6F2E8),
+          // 试用已结束的语境不写这句
+          if (widget.headline == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 18),
+              child: Text(
+                'This free trial is for new users only. If you have had a '
+                'trial or a subscription before, your plan starts and bills '
+                'right away.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.35,
+                  color: Color(0xB3F6F2E8),
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 20),
           const Text(
             'Turn on your\nSecond brain.',

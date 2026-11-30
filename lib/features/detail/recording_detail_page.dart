@@ -779,7 +779,7 @@ class _SummarySectionState extends State<_SummarySection> {
     await _jobs.start(widget.recording);
   }
 
-  void _openPaywall() => showPaywallSheet(context);
+  void _openPaywall() => showPaywall(context);
 
   /// 把勾选的待办写进待办页
   Future<void> _addSelectedTodos() async {

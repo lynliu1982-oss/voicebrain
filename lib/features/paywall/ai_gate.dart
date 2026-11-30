@@ -13,15 +13,23 @@ import 'package:flutter/material.dart';
 
 import '../../data/subscription_service.dart';
 import '../legal/ai_consent.dart';
-import 'paywall_sheet.dart';
+import '../onboarding/paywall_page.dart';
 
-/// 打开付费页（底部弹层）。
-void showPaywallSheet(BuildContext context, {String? title, String? subtitle}) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => PaywallSheet(title: title, subtitle: subtitle),
+/// 打开付费页（全 App 唯一的整页付费墙）。
+Future<void> showPaywall(
+  BuildContext context, {
+  String? headline,
+  String? subline,
+}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (ctx) => PaywallPage(
+        headline: headline,
+        subline: subline,
+        onDone: () => Navigator.of(ctx).pop(),
+      ),
+    ),
   );
 }
 
@@ -72,10 +80,10 @@ Future<bool> ensureAiAccess(BuildContext context) async {
     );
   } else {
     // 试用结束、未订阅
-    showPaywallSheet(
+    showPaywall(
       context,
-      title: 'Your free trial has ended',
-      subtitle: 'Recording, transcription and reading your notes stay free. '
+      headline: 'Trial ended',
+      subline: 'Recording, transcription and reading your notes stay free. '
           'AI answers, key points and diary need a plan.',
     );
   }
