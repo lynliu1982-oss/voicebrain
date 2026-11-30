@@ -2,7 +2,7 @@ name: memory_voice
 description: "录音笔-第二大脑：说出的话自动转文字存档，能对自己的记录提问。"
 publish_to: 'none'
 
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.13.7
