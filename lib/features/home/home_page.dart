@@ -765,22 +765,7 @@ class _HomePageState extends State<HomePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              FutureBuilder<int?>(
-                future: SubscriptionService.instance.askRemaining(),
-                builder: (context, snap) {
-                  final v = snap.data;
-                  return Text(
-                    v == null
-                        ? 'AI remaining: syncing…'
-                        : 'AI remaining this week: $v',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: _muted,
-                    ),
-                  );
-                },
-              ),
+              const _QuotaBadge(),
               const SizedBox(width: 10),
             ],
           ),
@@ -1295,6 +1280,63 @@ class _EntryTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 首页那行「本周 AI 剩余」。
+///
+/// 拿不到服务器数字时不再糊成「同步中」：先说卡在哪一步（没登记 / 403 /
+/// 网络），点一下可以重查；开机时设备证明还没盖完章也会自动重试几次。
+class _QuotaBadge extends StatefulWidget {
+  const _QuotaBadge();
+
+  @override
+  State<_QuotaBadge> createState() => _QuotaBadgeState();
+}
+
+class _QuotaBadgeState extends State<_QuotaBadge> {
+  String _text = 'syncing…';
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    var line = '';
+    for (var i = 0; i < 3; i++) {
+      line = await SubscriptionService.instance.quotaLine();
+      if (!line.contains('not synced')) break;
+      // 刚开机设备证明可能还在上传，等 3 秒再问一次
+      if (i < 2) await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _text = line;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = const TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      color: _muted,
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _loading ? null : _load,
+      child: Text(
+        _loading ? 'AI remaining: checking…' : 'AI remaining: $_text',
+        style: style,
+        textAlign: TextAlign.right,
       ),
     );
   }

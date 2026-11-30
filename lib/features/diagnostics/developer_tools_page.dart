@@ -6,6 +6,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/attest_service.dart';
 import '../../data/subscription_service.dart';
 import 'ai_debug_page.dart';
 import 'android_asr_diagnostics_page.dart';
@@ -80,6 +81,8 @@ class DeveloperToolsPage extends StatelessWidget {
               },
             ),
           ),
+          const SizedBox(height: 12),
+          const _StatusTester(),
           const SizedBox(height: 12),
           const _QuotaTester(),
           const SizedBox(height: 12),
@@ -360,6 +363,76 @@ class _QuotaTesterState extends State<_QuotaTester> {
                 _msg!,
                 style: TextStyle(fontSize: 12, color: scheme.primary),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 测试用：一眼看清设备证明有没有、额度从服务器拿没拿到、卡在哪一步。
+class _StatusTester extends StatefulWidget {
+  const _StatusTester();
+
+  @override
+  State<_StatusTester> createState() => _StatusTesterState();
+}
+
+class _StatusTesterState extends State<_StatusTester> {
+  String _key = 'checking…';
+  String _quota = 'checking…';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _key = 'checking…';
+      _quota = 'checking…';
+    });
+    final key = await DeviceAttestService.instance.registeredKeyId();
+    final line = await SubscriptionService.instance.quotaLine();
+    if (!mounted) return;
+    setState(() {
+      _key = key == null
+          ? 'none (will block AI)'
+          : (key.length <= 16 ? key : '${key.substring(0, 16)}…');
+      _quota = line;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.fingerprint, size: 20, color: scheme.primary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Device & quota status',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh, size: 20),
+                ),
+              ],
+            ),
+            Text('Key id: $_key', style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 2),
+            Text('Quota: $_quota', style: const TextStyle(fontSize: 12)),
           ],
         ),
       ),

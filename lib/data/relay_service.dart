@@ -40,12 +40,19 @@ class RelayService {
 
   static final RelayService instance = RelayService._();
 
+  /// 上一次查额度的失败原因（界面要显示卡在哪一步，不能一直「同步中」）
+  static String? lastError;
+
   /// 问服务器这张证明本周还剩几次。
   ///
-  /// 只认 remaining；拉不到返回 null，界面显示「同步中」，本地什么都不算。
+  /// 只认 remaining；拉不到返回 null，并把原因写进 lastError，本地什么都不算。
   Future<QuotaSnapshot?> fetchQuota() async {
+    lastError = null;
     final keyId = await DeviceAttestService.instance.registeredKeyId();
-    if (keyId == null) return null;
+    if (keyId == null) {
+      lastError = 'no key in keychain';
+      return null;
+    }
     try {
       final resp = await http.get(
         Uri.parse('$serverBaseUrl/v1/device/quota'),
@@ -53,6 +60,7 @@ class RelayService {
       ).timeout(const Duration(seconds: 15));
       if (resp.statusCode != 200) {
         final code = errorCodeOf(utf8.decode(resp.bodyBytes, allowMalformed: true));
+        lastError = 'http ${resp.statusCode} ${code ?? ''}'.trim();
         debugPrint('quota fetch failed: ${resp.statusCode} $code');
         // 服务器不认识这台设备：清本机登记，下次开机重新备案
         if (code == 'unknown_device') {
@@ -61,12 +69,18 @@ class RelayService {
         return null;
       }
       final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-      if (decoded is! Map) return null;
+      if (decoded is! Map) {
+        lastError = 'body not a map';
+        return null;
+      }
+      final left = _pickInt(decoded, const ['remaining']);
+      if (left == null) lastError = 'no remaining field';
       return QuotaSnapshot(
-        remaining: _pickInt(decoded, const ['remaining']),
+        remaining: left,
         limit: _pickInt(decoded, const ['weekly_quota', 'limit']),
       );
     } catch (e) {
+      lastError = 'network: $e';
       debugPrint('quota fetch error: $e');
       return null;
     }

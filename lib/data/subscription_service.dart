@@ -195,6 +195,17 @@ class SubscriptionService {
   Future<int?> aiRemaining() async =>
       (await RelayService.instance.fetchQuota())?.remaining;
 
+  /// 首页那行字：拿到数字就是数字，拿不到要说清卡在哪一步，不许一直「同步中」
+  Future<String> quotaLine() async {
+    if (_isIos && await DeviceAttestService.instance.registeredKeyId() == null) {
+      return 'not synced: device not registered';
+    }
+    final snap = await RelayService.instance.fetchQuota();
+    final left = snap?.remaining;
+    if (left != null) return '$left left this week';
+    return 'not synced: ${RelayService.lastError ?? 'no response'}';
+  }
+
   Future<int?> askRemaining() => aiRemaining();
 
   Future<int?> summaryRemaining() => aiRemaining();
