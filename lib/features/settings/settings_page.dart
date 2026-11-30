@@ -289,6 +289,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
             ),
+            const SizedBox(height: 12),
+            const TrialTesterCard(),
             const SizedBox(height: 6),
             Text(
               'Test build only',

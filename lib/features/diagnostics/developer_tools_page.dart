@@ -86,7 +86,7 @@ class DeveloperToolsPage extends StatelessWidget {
           const SizedBox(height: 12),
           const _QuotaTester(),
           const SizedBox(height: 12),
-          const _TrialTester(),
+          const TrialTesterCard(),
           const SizedBox(height: 12),
           Card(
             margin: EdgeInsets.zero,
@@ -138,14 +138,14 @@ class DeveloperToolsPage extends StatelessWidget {
 ///
 /// 只解决"测试期用不了 AI"这一件事，正式包里没有这段（入口和动作都要
 /// 带 DEV_TOOLS 编译才存在）。改完要重启 App 才按新结论走。
-class _TrialTester extends StatefulWidget {
-  const _TrialTester();
+class TrialTesterCard extends StatefulWidget {
+  const TrialTesterCard();
 
   @override
-  State<_TrialTester> createState() => _TrialTesterState();
+  State<TrialTesterCard> createState() => _TrialTesterCardState();
 }
 
-class _TrialTesterState extends State<_TrialTester> {
+class _TrialTesterCardState extends State<TrialTesterCard> {
   String? _msg;
 
   Future<void> _refresh(String prefix) async {
