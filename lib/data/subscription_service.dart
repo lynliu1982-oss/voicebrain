@@ -229,15 +229,31 @@ class SubscriptionService {
   Future<QuotaCheck> checkSummary() => checkAi();
 
   /// 能不能用 AI。顺序固定，跟逻辑图一致：
-  /// 1) 未登记 → 拦住（设备证明拿不到，AI 入口直接不给）
+  /// 1) 未登记 → 先等这次登记，等不到才拦（设备证明拿不到，AI 入口不给）
   /// 2) 试用结束且未订阅 → 拦住（付费墙）
   /// 3) 其他 → 放行；额度是否超由服务器判，本地不拦
+  ///
+  /// 冷启动的登记是异步跑的（main 里 unawaited），界面不等它。
+  /// 用户第一次点 AI 往往比登记先到，所以这里不能直接判「未登记」把人踢回去重启：
+  /// 先 await 一次 ensureRegistered（内部单飞，重复调用安全），带超时，
+  /// 等不到才拦。
   Future<QuotaCheck> checkAi() async {
-    if (_isIos && await DeviceAttestService.instance.registeredKeyId() == null) {
-      return const QuotaCheck.denied(
-        QuotaDeny.unregistered,
-        'Device not registered. Restart the app and try again.',
-      );
+    if (_isIos) {
+      if (await DeviceAttestService.instance.registeredKeyId() == null) {
+        try {
+          await DeviceAttestService.instance
+              .ensureRegistered()
+              .timeout(const Duration(seconds: 8));
+        } catch (_) {
+          // 超时或登记报错：按未登记处理，不在这里重试，避免卡住 AI 入口
+        }
+        if (await DeviceAttestService.instance.registeredKeyId() == null) {
+          return const QuotaCheck.denied(
+            QuotaDeny.unregistered,
+            'Device not registered. Restart the app and try again.',
+          );
+        }
+      }
     }
 
     final s = await status();
