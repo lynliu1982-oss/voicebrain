@@ -3,8 +3,8 @@
 /// 规则（用户定稿 + 第二次审批 B1/H1/H5 + 第三次审批建议）：
 /// - 第一次开机：芯片生成钥匙对 → 找苹果换证明 → 交服务器备案
 /// - 证明先存钥匙串（临时区）再上报；服务器没成功也保留，下次开机重投，不重新盖章
-/// - 三个状态分开存：钥匙号 / 证明（含随机串）/ 已备案
-/// - 是否跳过备案只看「已备案」；只有证明丢失或损坏才删钥匙重来
+/// - 两个状态分开存：钥匙号 / 证明（含随机串）
+/// - 能不能用 AI 只看「有没有钥匙」；服务器认不认由 quota 200 或 unknown_device 决定
 /// - 同一会话内对服务器失败最多重投一次，仍失败按「未登记」，不循环
 /// - 服务器明确判「证明无效」（4xx）时，清掉证明与钥匙、重生成一把，
 ///   整个会话只重生成一次，避免「每开机重投同一份、永远登记不上」
@@ -23,6 +23,9 @@ import 'server_config.dart';
 
 /// 备案结果三分：成功 / 本次没答复（可再投一次）/ 明确拒绝（证明无效）
 enum _Verdict { ok, transient, invalid }
+
+/// 服务器认不认这把钥匙的三分：认 / 明确不认 / 问不出来
+enum _QuotaProbe { known, unknownDevice, unclear }
 
 class DeviceAttestService {
   DeviceAttestService._();
@@ -59,7 +62,14 @@ class DeviceAttestService {
   }
 
   Future<bool> _register() async {
-    if (await registeredKeyId() != null) return true;
+    final existing = await registeredKeyId();
+    if (existing != null) {
+      // 有钥匙不等于服务器认：问一次服务器（本地不猜，避免两笔账不同步）
+      final known = await _probeQuota(existing);
+      if (known != _QuotaProbe.unknownDevice) return true;
+      // 服务器明确不认识这把钥匙：清掉，下面重新走一遍备案
+      await _channel.invokeMethod('clear');
+    }
     if (!_isIos) return false;
 
     try {
@@ -127,9 +137,34 @@ class DeviceAttestService {
     }
   }
 
-  /// 服务器认了：标记已备案、删掉临时证明
+  /// 问一次服务器：这把钥匙认不认识。
+  ///
+  /// 只看 quota 接口的结论：200 = 认；403 unknown_device = 明确不认；
+  /// 其余（断网、5xx、429、超时）一律当「问不出来」，按认识处理，
+  /// 不许因为网络抖一下就把好钥匙清掉重备案（那会白烧一把钥匙）。
+  Future<_QuotaProbe> _probeQuota(String keyId) async {
+    try {
+      final resp = await http
+          .get(
+            Uri.parse('$serverBaseUrl/v1/device/quota'),
+            headers: {'X-Attest-Key-Id': keyId},
+          )
+          .timeout(const Duration(seconds: 10));
+      if (resp.statusCode == 200) return _QuotaProbe.known;
+      if (resp.statusCode == 403) {
+        final code = _errorCode(resp.bodyBytes);
+        if (code == 'unknown_device') return _QuotaProbe.unknownDevice;
+      }
+      return _QuotaProbe.unclear;
+    } catch (_) {
+      return _QuotaProbe.unclear;
+    }
+  }
+
+  /// 服务器认了：删掉临时证明。
+  /// 不再单独写「已登记」标记：本地能不能用 AI 只看有没有钥匙，
+  /// 服务器认不认由服务器回 unknown_device 决定（单一来源，避免两笔账不同步）。
   Future<bool> _settle() async {
-    await _channel.invokeMethod('markRegistered');
     await _channel.invokeMethod('clearPending');
     return true;
   }

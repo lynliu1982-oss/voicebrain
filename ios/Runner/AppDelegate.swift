@@ -319,7 +319,9 @@ final class AttestBridge {
         AttestBridge.delete(AttestBridge.pendingAccount)
         result(true)
       case "markRegistered":
-        AttestBridge.markRegistered()
+        // 「已登记」独立标记已废弃：本地能不能用 AI 只看有没有钥匙，
+        // 服务器认不认由服务器回 unknown_device 决定。这里保留空实现，
+        // 只为兼容还没更新的旧客户端调用。
         result(true)
       case "clearKey":
         AttestBridge.delete(AttestBridge.keyAccount)
@@ -328,7 +330,6 @@ final class AttestBridge {
       case "clear":
         AttestBridge.delete(AttestBridge.keyAccount)
         AttestBridge.delete(AttestBridge.pendingAccount)
-        AttestBridge.delete(AttestBridge.registeredAccount)
         result(true)
       case "generateKey":
         AttestBridge.generateKey(result: result)
@@ -347,7 +348,6 @@ final class AttestBridge {
   private static let service = "com.lennywang1331.voicebrain.attest"
   private static let keyAccount = "key_id"
   private static let pendingAccount = "pending"
-  private static let registeredAccount = "registered"
 
   private static func read(_ account: String) -> String? {
     let query: [String: Any] = [
@@ -389,13 +389,12 @@ final class AttestBridge {
     read(keyAccount)
   }
 
+  /// 能不能用 AI：本地只看「有没有钥匙」这一个来源。
+  /// 旧实现还要再查一个 registered 标记，两笔账不同步就会出现
+  /// 「钥匙在、服务器也认，本地却判未注册」的自相矛盾。
+  /// 服务器认不认由服务器回 unknown_device 决定，不靠本地猜。
   static func registeredKeyId() -> String? {
-    guard read(registeredAccount) == "1" else { return nil }
-    return keyId()
-  }
-
-  static func markRegistered() {
-    write(registeredAccount, "1")
+    keyId()
   }
 
   // MARK: - 已盖章但没报成功的证明（临时区）
