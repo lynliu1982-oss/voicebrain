@@ -405,6 +405,15 @@ class _StatusTesterState extends State<_StatusTester> {
     });
   }
 
+  Future<void> _registerNow() async {
+    setState(() => _key = 'registering…');
+    final ok = await DeviceAttestService.instance.ensureRegistered();
+    if (!mounted) return;
+    final err = DeviceAttestService.lastError;
+    setState(() => _key = ok ? 'registered' : 'failed: ${err ?? 'unknown'}');
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -434,6 +443,14 @@ class _StatusTesterState extends State<_StatusTester> {
             Text('Key id: $_key', style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 2),
             Text('Quota: $_quota', style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _registerNow,
+                child: const Text('Register now'),
+              ),
+            ),
           ],
         ),
       ),

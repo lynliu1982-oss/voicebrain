@@ -40,6 +40,9 @@ class DeviceAttestService {
   /// 本次运行是否已经「清钥匙重生成」过一次（防止死循环）
   bool _freshRetried = false;
 
+  /// 最近一次登记失败的原因（只给测试页显示，正式判定不看它）
+  static String? lastError;
+
   bool get _isIos => !kIsWeb && Platform.isIOS;
 
   /// 已备案的证明（keyId）。没有就返回 null。不联网。
@@ -62,6 +65,7 @@ class DeviceAttestService {
   }
 
   Future<bool> _register() async {
+    lastError = null;
     final existing = await registeredKeyId();
     if (existing != null) {
       // 有钥匙不等于服务器认：问一次服务器（本地不猜，避免两笔账不同步）
@@ -75,7 +79,10 @@ class DeviceAttestService {
     try {
       final supported =
           await _channel.invokeMethod<bool>('supported') ?? false;
-      if (!supported) return false;
+      if (!supported) {
+        lastError = 'App Attest not supported';
+        return false;
+      }
 
       // 1) 之前盖过章但没报成功：证明还在临时区，先重投，绝不重新盖章
       final pending =
@@ -85,7 +92,10 @@ class DeviceAttestService {
         if (verdict == _Verdict.ok) return _settle();
         // 服务器明确判无效：这把钥匙在服务器侧永远认不上。
         // 丢掉证明与钥匙，往下重新生成一把；整个会话只做一次。
-        if (verdict != _Verdict.invalid || _freshRetried) return false;
+        if (verdict != _Verdict.invalid || _freshRetried) {
+          lastError = 'pending attestation rejected';
+          return false;
+        }
         _freshRetried = true;
         await _channel.invokeMethod('clearPending');
         await _channel.invokeMethod('clearKey');
@@ -96,7 +106,10 @@ class DeviceAttestService {
       if (keyId == null || keyId.isEmpty) {
         keyId = await _channel.invokeMethod<String>('generateKey');
       }
-      if (keyId == null || keyId.isEmpty) return false;
+      if (keyId == null || keyId.isEmpty) {
+        lastError = 'key generation failed';
+        return false;
+      }
 
       var stamped = await _attest(keyId);
       if (stamped == null) {
@@ -104,7 +117,10 @@ class DeviceAttestService {
         // 只有这种情况才删钥匙重新生成一把，随后再走一次完整流程。
         await _channel.invokeMethod('clearKey');
         keyId = await _channel.invokeMethod<String>('generateKey');
-        if (keyId == null || keyId.isEmpty) return false;
+        if (keyId == null || keyId.isEmpty) {
+          lastError = 'key generation failed after retry';
+          return false;
+        }
         stamped = await _attest(keyId);
         if (stamped == null) return false;
       }
@@ -133,6 +149,7 @@ class DeviceAttestService {
       return false;
     } catch (e) {
       debugPrint('attest register error: $e');
+      lastError = 'register error: $e';
       return false;
     }
   }
@@ -177,6 +194,7 @@ class DeviceAttestService {
       });
     } catch (e) {
       debugPrint('attest failed: $e');
+      lastError = 'Apple attestation failed: $e';
       return null;
     }
   }
@@ -210,6 +228,7 @@ class DeviceAttestService {
         if (code >= 400) {
           final errCode = _errorCode(resp.bodyBytes);
           debugPrint('attest rejected: $code $errCode ${_bodyText(resp)}');
+          lastError = 'server $code ${errCode ?? ''}'.trim();
           // 只有服务器明确判「证明无效」才清钥匙重生成；
           // 参数错、平台写错这类是配置问题，清钥匙只会越修越乱
           // 服务器现在回 attestation_invalid，新约定写 invalid_attestation，
@@ -226,16 +245,20 @@ class DeviceAttestService {
           final echoed = j['key_id'];
           if (echoed is String && echoed.isNotEmpty && echoed != sent) {
             debugPrint('attest register: key_id mismatch');
+            lastError = 'server echoed a different key id';
             return _Verdict.transient;
           }
           return _Verdict.ok;
         }
         debugPrint('attest register: body not registered');
+        lastError = 'server said not registered';
         return _Verdict.transient;
       } catch (e) {
         debugPrint('attest submit error: $e');
+        lastError = 'submit error: $e';
       }
     }
+    lastError ??= 'server gave no answer';
     return _Verdict.transient;
   }
 

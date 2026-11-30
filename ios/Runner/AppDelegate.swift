@@ -363,7 +363,8 @@ final class AttestBridge {
     return String(data: data, encoding: .utf8)
   }
 
-  private static func write(_ account: String, _ value: String) {
+  @discardableResult
+  private static func write(_ account: String, _ value: String) -> OSStatus {
     let base: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
@@ -373,7 +374,7 @@ final class AttestBridge {
     var add = base
     add[kSecValueData as String] = Data(value.utf8)
     add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-    SecItemAdd(add as CFDictionary, nil)
+    return SecItemAdd(add as CFDictionary, nil)
   }
 
   private static func delete(_ account: String) {
@@ -448,7 +449,19 @@ final class AttestBridge {
     DCAppAttestService.shared.generateKey { keyId, error in
       DispatchQueue.main.async {
         if let keyId {
-          AttestBridge.write(AttestBridge.keyAccount, keyId)
+          let status = AttestBridge.write(AttestBridge.keyAccount, keyId)
+          if status != errSecSuccess {
+            // 钥匙存不进钥匙串：不能拿这把去备案，否则服务器认了、手机下
+            // 次开机又找不到钥匙，就会出现「服务器有备案、App 说未注册」
+            result(
+              FlutterError(
+                code: "keychain_write_failed",
+                message: "keychain write failed (\(status))",
+                details: keyId
+              )
+            )
+            return
+          }
           result(keyId)
         } else {
           result(
