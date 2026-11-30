@@ -464,6 +464,14 @@ final class AttestBridge {
     }
   }
 
+  /// 服务器端按 base64url 解，这里统一转成无填充的 url-safe 形式
+  static func urlsafeBase64(_ data: Data) -> String {
+    data.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
+
   /// 证明：本机生成 32 字节随机串，对它的 SHA256 交给苹果签
   static func attest(call: FlutterMethodCall, result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
@@ -496,8 +504,8 @@ final class AttestBridge {
       DispatchQueue.main.async {
         if let data {
           result([
-            "attestation": data.base64EncodedString(),
-            "nonce": nonce.base64EncodedString(),
+            "attestation": AttestBridge.urlsafeBase64(data),
+            "nonce": AttestBridge.urlsafeBase64(nonce),
           ])
         } else {
           result(
@@ -531,8 +539,8 @@ final class AttestBridge {
       DispatchQueue.main.async {
         if let data {
           result([
-            "assertion": data.base64EncodedString(),
-            "hash": hash.base64EncodedString(),
+            "assertion": AttestBridge.urlsafeBase64(data),
+            "hash": AttestBridge.urlsafeBase64(hash),
           ])
         } else {
           result(
