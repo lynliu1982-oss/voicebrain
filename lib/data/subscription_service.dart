@@ -274,18 +274,21 @@ class SubscriptionService {
     await (await _p).setBool(_kPro, v);
   }
 
-  /// 调试用：重置试用起点（测试包才能用）
-  Future<void> debugResetTrial() async {
+  /// 调试用：把试用起点改成「ago 之前」（测试包才能用）。
+  /// 传 Duration.zero 就是归零（从今天重新计 7 天）；
+  /// 传 7 天就是正好到期；传 8 天就是已过期。
+  Future<void> debugSetTrialAgo(Duration ago) async {
     if (!kDevTools) return;
+    final ts = DateTime.now().subtract(ago).millisecondsSinceEpoch;
     final p = await _p;
-    await p.setInt(_kFirstLaunch, DateTime.now().millisecondsSinceEpoch);
+    await p.setInt(_kFirstLaunch, ts);
     if (_isIos) {
       try {
-        await _storeChannel.invokeMethod(
-          'setTrialStart',
-          DateTime.now().millisecondsSinceEpoch,
-        );
+        await _storeChannel.invokeMethod('setTrialStart', ts);
       } catch (_) {}
     }
   }
+
+  /// 调试用：重置试用起点（测试包才能用）
+  Future<void> debugResetTrial() => debugSetTrialAgo(Duration.zero);
 }

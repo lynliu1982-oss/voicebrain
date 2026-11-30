@@ -158,9 +158,9 @@ class _TrialTesterState extends State<_TrialTester> {
     setState(() => _msg = '$prefix  ·  now: $label');
   }
 
-  Future<void> _resetTrial() async {
-    await SubscriptionService.instance.debugResetTrial();
-    await _refresh('Trial restarted today');
+  Future<void> _set(Duration ago, String prefix) async {
+    await SubscriptionService.instance.debugSetTrialAgo(ago);
+    await _refresh(prefix);
   }
 
   Future<void> _setPro() async {
@@ -203,9 +203,32 @@ class _TrialTesterState extends State<_TrialTester> {
               spacing: 4,
               children: [
                 TextButton(
-                  onPressed: _resetTrial,
-                  child: const Text('Restart 7-day trial'),
+                  onPressed: () => _set(
+                    Duration.zero,
+                    'Trial start = today',
+                  ),
+                  child: const Text('归零'),
                 ),
+                TextButton(
+                  onPressed: () => _set(
+                    const Duration(days: 7),
+                    'Trial start = 7 days ago (ends now)',
+                  ),
+                  child: const Text('到期'),
+                ),
+                TextButton(
+                  onPressed: () => _set(
+                    const Duration(days: 8),
+                    'Trial start = 8 days ago (expired)',
+                  ),
+                  child: const Text('过期'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Wrap(
+              spacing: 4,
+              children: [
                 TextButton(
                   onPressed: _setPro,
                   child: const Text('Mark as subscriber'),
