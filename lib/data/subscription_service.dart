@@ -204,15 +204,24 @@ class SubscriptionService {
 
   Future<QuotaCheck> checkSummary() => checkAi();
 
-  /// 能不能用 AI。顺序固定：
+  /// 能不能用 AI。顺序固定，跟逻辑图一致：
   /// 1) 未登记 → 拦住（设备证明拿不到，AI 入口直接不给）
-  /// 2) 其他 → 放行；次数够不够由服务器判（服务器说用完才弹付费墙），
-  ///    客户端不再因为"试用结束"提前拦人
+  /// 2) 试用结束且未订阅 → 拦住（付费墙）
+  /// 3) 其他 → 放行；额度是否超由服务器判，本地不拦
   Future<QuotaCheck> checkAi() async {
     if (_isIos && await DeviceAttestService.instance.registeredKeyId() == null) {
       return const QuotaCheck.denied(
         QuotaDeny.unregistered,
         'Device not registered. Restart the app and try again.',
+      );
+    }
+
+    final s = await status();
+    if (s == PlanStatus.free) {
+      return const QuotaCheck.denied(
+        QuotaDeny.trialEnded,
+        'Your 7-day free trial has ended. Subscribe to keep AI answers, '
+        'key points and diary.',
       );
     }
     return const QuotaCheck.allowed();
