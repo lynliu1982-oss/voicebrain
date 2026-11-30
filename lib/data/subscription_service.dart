@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_config.dart';
+import '../dev_flags.dart';
 import 'attest_service.dart';
 import 'relay_service.dart';
 
@@ -263,18 +264,19 @@ class SubscriptionService {
     await p.setBool(_kPro, v);
   }
 
-  /// 调试用：一键设为订阅用户（仅调试构建可用）
+  /// 调试用：一键设为订阅用户
+  /// 只有带 DEV_TOOLS 打的测试包才生效，上架包里这段被裁掉
   Future<void> debugSetPro(bool v) async {
-    if (!kDebugMode) {
+    if (!kDevTools) {
       debugPrint('debugSetPro 在正式构建中被忽略');
       return;
     }
     await (await _p).setBool(_kPro, v);
   }
 
-  /// 调试用：重置试用起点，仅调试构建可用
+  /// 调试用：重置试用起点（测试包才能用）
   Future<void> debugResetTrial() async {
-    if (!kDebugMode) return;
+    if (!kDevTools) return;
     final p = await _p;
     await p.setInt(_kFirstLaunch, DateTime.now().millisecondsSinceEpoch);
     if (_isIos) {

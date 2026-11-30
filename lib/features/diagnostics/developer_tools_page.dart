@@ -83,6 +83,8 @@ class DeveloperToolsPage extends StatelessWidget {
           const SizedBox(height: 12),
           const _QuotaTester(),
           const SizedBox(height: 12),
+          const _TrialTester(),
+          const SizedBox(height: 12),
           Card(
             margin: EdgeInsets.zero,
             child: ListTile(
@@ -124,6 +126,103 @@ class DeveloperToolsPage extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// 测试用：把 7 天试用的起点挪到现在，或者临时标成订阅用户。
+///
+/// 只解决"测试期用不了 AI"这一件事，正式包里没有这段（入口和动作都要
+/// 带 DEV_TOOLS 编译才存在）。改完要重启 App 才按新结论走。
+class _TrialTester extends StatefulWidget {
+  const _TrialTester();
+
+  @override
+  State<_TrialTester> createState() => _TrialTesterState();
+}
+
+class _TrialTesterState extends State<_TrialTester> {
+  String? _msg;
+
+  Future<void> _refresh(String prefix) async {
+    final svc = SubscriptionService.instance;
+    final status = await svc.status();
+    final days = await svc.trialDaysLeft();
+    final label = switch (status) {
+      PlanStatus.pro => 'subscriber',
+      PlanStatus.trial => 'trial · $days days left',
+      PlanStatus.free => 'trial ended, not subscribed',
+    };
+    if (!mounted) return;
+    setState(() => _msg = '$prefix  ·  now: $label');
+  }
+
+  Future<void> _resetTrial() async {
+    await SubscriptionService.instance.debugResetTrial();
+    await _refresh('Trial restarted today');
+  }
+
+  Future<void> _setPro() async {
+    await SubscriptionService.instance.debugSetPro(true);
+    await _refresh('Marked as subscriber');
+  }
+
+  Future<void> _clearPro() async {
+    await SubscriptionService.instance.debugSetPro(false);
+    await _refresh('Subscriber flag cleared');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.hourglass_bottom, size: 20, color: scheme.primary),
+                const SizedBox(width: 8),
+                const Text(
+                  'Free trial (test only)',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Test builds only. Restart the app after changing.',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              children: [
+                TextButton(
+                  onPressed: _resetTrial,
+                  child: const Text('Restart 7-day trial'),
+                ),
+                TextButton(
+                  onPressed: _setPro,
+                  child: const Text('Mark as subscriber'),
+                ),
+                TextButton(
+                  onPressed: _clearPro,
+                  child: const Text('Clear'),
+                ),
+              ],
+            ),
+            if (_msg != null)
+              Text(
+                _msg!,
+                style: TextStyle(fontSize: 12, color: scheme.primary),
+              ),
+          ],
+        ),
       ),
     );
   }
