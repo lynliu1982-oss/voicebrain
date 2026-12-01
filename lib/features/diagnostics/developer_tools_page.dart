@@ -24,6 +24,8 @@ class DeveloperToolsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          const _StatusTester(),
+          const SizedBox(height: 12),
           Card(
             margin: EdgeInsets.zero,
             child: ListTile(
@@ -81,8 +83,6 @@ class DeveloperToolsPage extends StatelessWidget {
               },
             ),
           ),
-          const SizedBox(height: 12),
-          const _StatusTester(),
           const SizedBox(height: 12),
           const _QuotaTester(),
           const SizedBox(height: 12),

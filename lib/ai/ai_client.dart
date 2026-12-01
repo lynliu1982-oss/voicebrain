@@ -96,26 +96,37 @@ class AiClient {
     var status = 0;
 
     try {
-      // 身份凭证：本机芯片给这次请求内容盖章（App Attest）
-      final auth = await DeviceAttestService.instance.signHeaders(
+      // 身份凭证：本机芯片给这次请求内容盖章（App Attest）。
+      // 没盖出来：先把登记补一次，补完还盖不出才拦，并把真实原因带上。
+      var auth = await DeviceAttestService.instance.signHeaders(
         jsonEncode(body),
       );
       if (auth == null) {
-        throw const AiException(
-          AiErrorKind.auth,
-          'Device not registered. Restart the app and try again.',
+        final reason = DeviceAttestService.lastError;
+        await DeviceAttestService.instance
+            .ensureRegistered()
+            .timeout(const Duration(seconds: 8), onTimeout: () => false);
+        auth = await DeviceAttestService.instance.signHeaders(
+          jsonEncode(body),
         );
+        if (auth == null) {
+          throw AiException(
+            AiErrorKind.auth,
+            'Device not registered: '
+            '${DeviceAttestService.lastError ?? reason ?? 'sign failed'}',
+          );
+        }
       }
       final resp = await _client
-          .post(
-            Uri.parse(AiConfig.apiBaseUrl),
-            headers: {
-              'Content-Type': 'application/json',
-              ...auth,
-            },
-            body: jsonEncode(body),
-          )
-          .timeout(AiConfig.timeout);
+        .post(
+          Uri.parse(AiConfig.apiBaseUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            ...auth,
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(AiConfig.timeout);
       status = resp.statusCode;
 
       if (resp.statusCode == 200) {
@@ -237,14 +248,25 @@ class AiClient {
     final sw = Stopwatch()..start();
 
     try {
-      final auth = await DeviceAttestService.instance.signHeaders(
+      // 没盖出来先把登记补一次，补完还盖不出才拦，并把真实原因带上
+      var auth = await DeviceAttestService.instance.signHeaders(
         jsonEncode(body),
       );
       if (auth == null) {
-        throw const AiException(
-          AiErrorKind.auth,
-          'Device not registered. Restart the app and try again.',
+        final reason = DeviceAttestService.lastError;
+        await DeviceAttestService.instance
+            .ensureRegistered()
+            .timeout(const Duration(seconds: 8), onTimeout: () => false);
+        auth = await DeviceAttestService.instance.signHeaders(
+          jsonEncode(body),
         );
+        if (auth == null) {
+          throw AiException(
+            AiErrorKind.auth,
+            'Device not registered: '
+            '${DeviceAttestService.lastError ?? reason ?? 'sign failed'}',
+          );
+        }
       }
       final resp = await _client
           .post(

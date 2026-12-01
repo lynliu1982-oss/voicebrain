@@ -309,16 +309,26 @@ class DeviceAttestService {
   /// 调用方直接按「未登记」拦住，不许用别的方式放行。
   Future<Map<String, String>?> signHeaders(String body) async {
     final keyId = await registeredKeyId();
-    if (keyId == null) return null;
+    if (keyId == null) {
+      lastError = 'no key in keychain';
+      return null;
+    }
     try {
       final signed = await _channel.invokeMapMethod<String, dynamic>('assert', {
         'keyId': keyId,
         'payload': body,
       });
-      if (signed == null) return null;
+      if (signed == null) {
+        lastError = 'assert returned nothing';
+        return null;
+      }
       final assertion = signed['assertion'] as String?;
       final hash = signed['hash'] as String?;
-      if (assertion == null || assertion.isEmpty) return null;
+      if (assertion == null || assertion.isEmpty) {
+        lastError = 'assertion empty';
+        return null;
+      }
+      lastError = null;
       return {
         'X-Attest-Key-Id': keyId,
         'X-Attest-Assertion': assertion,
@@ -326,6 +336,7 @@ class DeviceAttestService {
       };
     } catch (e) {
       debugPrint('assert failed: $e');
+      lastError = 'assert failed: $e';
       return null;
     }
   }
