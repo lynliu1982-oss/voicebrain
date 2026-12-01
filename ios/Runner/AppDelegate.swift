@@ -547,6 +547,9 @@ final class AttestBridge {
       return
     }
     let hash = Data(SHA256.hash(data: Data(payload.utf8)))
+    // 先碰一次 isSupported：DeviceCheck 要先把本机 appUUID 载入，
+    // 跳过这步直接 generateAssertion 会报 error 2（Invalid appUUID）
+    _ = DCAppAttestService.shared.isSupported
     DCAppAttestService.shared.generateAssertion(kid, clientDataHash: hash) { data, error in
       DispatchQueue.main.async {
         if let data {
@@ -555,11 +558,15 @@ final class AttestBridge {
             "hash": AttestBridge.urlsafeBase64(hash),
           ])
         } else {
+          let ns = error as NSError?
           result(
             FlutterError(
               code: "assert_failed",
               message: error?.localizedDescription ?? "generateAssertion failed",
-              details: nil
+              details: [
+                "dcDomain": ns?.domain ?? "",
+                "dcCode": ns?.code ?? -1,
+              ]
             )
           )
         }

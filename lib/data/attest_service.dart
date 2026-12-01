@@ -313,6 +313,32 @@ class DeviceAttestService {
       lastError = 'no key in keychain';
       return null;
     }
+    final signed = await _assert(keyId, body);
+    if (signed != null) return signed;
+
+    // 苹果明确说这把钥匙废了（error 2 输入无效 / error 3 钥匙无效）：
+    // 苹果侧的本机编号已换，旧钥匙永远盖不出章，服务器认也没用。
+    // 换一把 → 重新盖章 → 重新备案 → 再盖一次。一次运行只换一次。
+    // 不是苹果判「钥匙废」的错（断网、通道异常、别的码）不动钥匙
+    if (_lastDcCode != 2 && _lastDcCode != 3) return null;
+    if (_deadKeyRotated) return null;
+    _deadKeyRotated = true;
+    debugPrint('attest: apple says key is dead ($lastError), rotating');
+    if (!await _rotateKey()) return null;
+    lastError = null;
+    if (!await _register()) return null;
+    final fresh = await registeredKeyId();
+    if (fresh == null) {
+      lastError ??= 'no key after rotation';
+      return null;
+    }
+    return _assert(fresh, body);
+  }
+
+  bool _deadKeyRotated = false;
+  int? _lastDcCode;
+
+  Future<Map<String, String>?> _assert(String keyId, String body) async {
     try {
       final signed = await _channel.invokeMapMethod<String, dynamic>('assert', {
         'keyId': keyId,
@@ -334,6 +360,12 @@ class DeviceAttestService {
         'X-Attest-Assertion': assertion,
         if (hash != null) 'X-Attest-Client-Data-Hash': hash,
       };
+    } on PlatformException catch (e) {
+      final d = e.details;
+      _lastDcCode = d is Map && d['dcCode'] is int ? d['dcCode'] as int : null;
+      debugPrint('assert failed: ${e.code} dc=$_lastDcCode ${e.message}');
+      lastError = 'assert failed (${e.code}${_lastDcCode != null ? ' dc=$_lastDcCode' : ''}): ${e.message ?? ''}'.trim();
+      return null;
     } catch (e) {
       debugPrint('assert failed: $e');
       lastError = 'assert failed: $e';
