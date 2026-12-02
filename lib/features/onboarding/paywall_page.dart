@@ -588,7 +588,7 @@ class _PaywallPageState extends State<PaywallPage> {
         ? 'Connecting…'
         : (_iap.product(_selected) == null
             ? 'Loading price…'
-            : 'Subscribe');
+            : 'Continue');
     return GestureDetector(
       onTap: _buy,
       behavior: HitTestBehavior.opaque,

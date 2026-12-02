@@ -260,7 +260,7 @@ class SubscriptionService {
     if (s == PlanStatus.free) {
       return const QuotaCheck.denied(
         QuotaDeny.trialEnded,
-        'Your 7-day free trial has ended. Subscribe to keep AI answers, '
+        'Your 7-day free trial has ended. Continue to keep AI answers, '
         'key points and diary.',
       );
     }

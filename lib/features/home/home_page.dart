@@ -666,7 +666,7 @@ class _HomePageState extends State<HomePage> {
                                 Border.all(color: const Color(0xFFE3C97E)),
                           ),
                           child: const Text(
-                            'Subscribe',
+                            'Continue',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
