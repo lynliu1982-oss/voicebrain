@@ -375,6 +375,11 @@ class AiClient {
           return const AiException(
               AiErrorKind.auth,
               'Device not registered. Restart the app and try again.');
+        case RelayDeny.invalidAttest:
+          // 验章失败（多半是这把钥匙没备案成功）：清本机登记，下次重新备案；
+          // 报错仍走下面的 403 分支，测试包里能看到钥匙号和哈希
+          unawaited(DeviceAttestService.instance.forgetRegistration());
+          break;
         case RelayDeny.unauthorized:
           return const AiException(
               AiErrorKind.auth, 'Device not recognised, please reopen the app.');

@@ -64,17 +64,11 @@ class DeviceAttestService {
     return _inflight ??= _register().whenComplete(() => _inflight = null);
   }
 
-  Future<bool> _register() async {
+  /// [freshKey] = 这把钥匙是刚换出来的，服务器肯定没备案过：
+  /// 不用再去问服务器认不认识（问不到时会被当成"认识"而跳过备案），
+  /// 直接盖章、备案，备案成功才算完。
+  Future<bool> _register({bool freshKey = false}) async {
     lastError = null;
-    final existing = await registeredKeyId();
-    if (existing != null) {
-      // 有钥匙不等于服务器认：问一次服务器（本地不猜，避免两笔账不同步）
-      final known = await _probeQuota(existing);
-      if (known != _QuotaProbe.unknownDevice) return true;
-      // 服务器明确不认识这把钥匙：换一把，但清和建必须一步完成，
-      // 手机不允许停在「没有钥匙」的状态
-      if (!await _rotateKey()) return false;
-    }
     if (!_isIos) return false;
 
     try {
@@ -85,7 +79,9 @@ class DeviceAttestService {
         return false;
       }
 
-      // 1) 之前盖过章但没报成功：证明还在临时区，先重投，绝不重新盖章
+      // 0) 之前盖过章但没报成功：证明还在临时区，先重投，绝不重新盖章。
+      // 这一步必须放在"问服务器认不认识"之前：没备案成功的钥匙，
+      // 问不到答案时不能被当成已登记。
       final pending =
           await _channel.invokeMapMethod<String, dynamic>('pending');
       if (pending != null) {
@@ -99,6 +95,16 @@ class DeviceAttestService {
         }
         _freshRetried = true;
         if (!await _rotateKey()) return false;
+      } else {
+        final existing = freshKey ? null : await registeredKeyId();
+        if (existing != null) {
+          // 有钥匙不等于服务器认：问一次服务器（本地不猜，避免两笔账不同步）
+          final known = await _probeQuota(existing);
+          if (known != _QuotaProbe.unknownDevice) return true;
+          // 服务器明确不认识这把钥匙：换一把，但清和建必须一步完成，
+          // 手机不允许停在「没有钥匙」的状态
+          if (!await _rotateKey()) return false;
+        }
       }
 
       // 2) 全新走一遍：生成钥匙 → 苹果盖章 → 先落盘 → 再上报
@@ -326,7 +332,7 @@ class DeviceAttestService {
     debugPrint('attest: apple says key is dead ($lastError), rotating');
     if (!await _rotateKey()) return null;
     lastError = null;
-    if (!await _register()) return null;
+    if (!await _register(freshKey: true)) return null;
     final fresh = await registeredKeyId();
     if (fresh == null) {
       lastError ??= 'no key after rotation';

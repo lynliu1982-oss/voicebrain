@@ -31,6 +31,7 @@ enum RelayDeny {
   quotaExceeded,
   subscriptionRequired,
   unknownDevice,
+  invalidAttest,
   unauthorized,
   other,
 }
@@ -124,6 +125,9 @@ class RelayService {
       case 'unknown_device':
       case 'unattested':
         return RelayDeny.unknownDevice;
+      case 'invalid_attestation':
+      case 'attestation_invalid':
+        return RelayDeny.invalidAttest;
       case 'unauthorized':
       case 'invalid_token':
         return RelayDeny.unauthorized;
