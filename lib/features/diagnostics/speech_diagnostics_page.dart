@@ -238,12 +238,12 @@ class _SpeechDiagnosticsPageState extends State<SpeechDiagnosticsPage> {
                     children: [
                       Text('初始化: ${_initOk ? "成功" : "未执行/失败"}',
                           style: const TextStyle(fontSize: 13)),
-                      Text('Platform.localeName: $_sysLocale',
+                      Text('系统地区：$_sysLocale',
                           style: const TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600)),
-                      Text('preferredLanguages: ${_preferred.join(", ")}',
+                      Text('系统语言顺序：${_preferred.join(", ")}',
                           style: const TextStyle(fontSize: 13)),
-                      Text('App 侧匹配: $_appMatch',
+                      Text('App 实际用：$_appMatch',
                           style: const TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600)),
                       Text('状态: $_currentStatus',

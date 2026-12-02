@@ -14,6 +14,7 @@ import 'ai_config.dart';
 import '../data/app_database.dart';
 import '../data/attest_service.dart';
 import '../data/relay_service.dart';
+import '../dev_flags.dart';
 import '../features/legal/ai_consent.dart';
 
 /// 调用失败的原因分类（界面按这个给用户不同提示）
@@ -160,7 +161,7 @@ class AiClient {
       }
 
       final raw = utf8.decode(resp.bodyBytes, allowMalformed: true);
-      throw _httpError(resp.statusCode, raw);
+      throw _httpError(resp.statusCode, raw + _attestDetail(resp.statusCode, auth));
     } on TimeoutException {
       sw.stop();
       _logCall(
@@ -311,7 +312,7 @@ class AiClient {
 
       return AiRawResponse(
         statusCode: resp.statusCode,
-        rawJson: rawText,
+        rawJson: rawText + _attestDetail(resp.statusCode, auth),
         extractedContent: extracted,
         elapsedMs: sw.elapsedMilliseconds,
       );
@@ -346,6 +347,15 @@ class AiClient {
         elapsedMs: sw.elapsedMilliseconds,
       );
     }
+  }
+
+  /// 服务器验章失败时，把本次盖章用的钥匙号和请求体哈希附在报错后面，
+  /// 方便和服务器日志逐项对照（只在测试包里显示）。
+  String _attestDetail(int statusCode, Map<String, String>? auth) {
+    if (!kDevTools || statusCode != 403 || auth == null) return '';
+    return '\n\n— 本次盖章信息 —\n'
+        '钥匙号：${auth['X-Attest-Key-Id']}\n'
+        '请求体哈希：${auth['X-Attest-Client-Data-Hash']}';
   }
 
   AiException _httpError(int statusCode, [String rawBody = '']) {

@@ -52,7 +52,7 @@ class _LlmLogPageState extends State<LlmLogPage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LLM call history'),
+        title: const Text('模型调用记录'),
         actions: [
           if (_rows.isNotEmpty)
             IconButton(

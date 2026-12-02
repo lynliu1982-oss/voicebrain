@@ -258,10 +258,25 @@ class _SettingsPageState extends State<SettingsPage> {
             Card(
               margin: EdgeInsets.zero,
               child: ListTile(
+                leading: Icon(Icons.build_outlined, color: scheme.primary),
+                title: const Text('开发者工具'),
+                subtitle: const Text('设备与额度状态、重置额度、语音自检'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const DeveloperToolsPage()),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
                 leading: Icon(Icons.science_outlined, color: scheme.primary),
-                title: const Text('AI pipeline test'),
-                subtitle: const Text(
-                    'Question → keywords → matched notes → prompt → answer'),
+                title: const Text('AI 问答调试'),
+                subtitle: const Text('问题 → 关键词 → 命中笔记 → 提示词 → 回答'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -277,9 +292,8 @@ class _SettingsPageState extends State<SettingsPage> {
               child: ListTile(
                 leading:
                     Icon(Icons.receipt_long_outlined, color: scheme.primary),
-                title: const Text('LLM call history'),
-                subtitle: const Text(
-                    'Every model call: prompt, response, time, result'),
+                title: const Text('模型调用记录'),
+                subtitle: const Text('每次调模型：提示词、回复、耗时、结果'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -293,7 +307,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const TrialTesterCard(),
             const SizedBox(height: 6),
             Text(
-              'Test build only',
+              '仅测试包显示',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11, color: scheme.outline),
             ),

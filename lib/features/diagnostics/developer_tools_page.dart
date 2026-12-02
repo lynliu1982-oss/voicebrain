@@ -1,6 +1,7 @@
 /// 隐藏的开发者工具入口。
 ///
-/// 普通用户看不到：设置页里没有任何入口，只有连续点「App version」7 下才会打开。
+/// 普通用户看不到：只有带 DEV_TOOLS 编译开关的测试包，设置页才有入口；
+/// 连续点「App version」7 下也能打开。
 library;
 
 import 'package:flutter/foundation.dart';
@@ -20,7 +21,7 @@ class DeveloperToolsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Developer tools')),
+      appBar: AppBar(title: const Text('开发者工具')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
@@ -30,9 +31,8 @@ class DeveloperToolsPage extends StatelessWidget {
             margin: EdgeInsets.zero,
             child: ListTile(
               leading: Icon(Icons.science_outlined, color: scheme.primary),
-              title: const Text('AI pipeline test'),
-              subtitle: const Text(
-                  'Question → keywords → matched notes → prompt → answer'),
+              title: const Text('AI 问答调试'),
+              subtitle: const Text('问题 → 关键词 → 命中笔记 → 提示词 → 回答'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -47,9 +47,8 @@ class DeveloperToolsPage extends StatelessWidget {
             child: ListTile(
               leading:
                   Icon(Icons.receipt_long_outlined, color: scheme.primary),
-              title: const Text('LLM call history'),
-              subtitle: const Text(
-                  'Every model call: prompt, response, time, result'),
+              title: const Text('模型调用记录'),
+              subtitle: const Text('每次调模型：提示词、回复、耗时、结果'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -63,10 +62,8 @@ class DeveloperToolsPage extends StatelessWidget {
             margin: EdgeInsets.zero,
             child: ListTile(
               leading: Icon(Icons.restart_alt_outlined, color: scheme.primary),
-              title: const Text('Reset weekly AI quota'),
-              subtitle: const Text(
-                  "Sets this week's AI usage back to 0 (100 left). "
-                  'Recordings and subscription state are not touched.'),
+              title: const Text('本周 AI 用量归零'),
+              subtitle: const Text('把本周已用次数清零（恢复 100 次）。不动录音和订阅状态。'),
               trailing: const Icon(Icons.refresh),
               onTap: () async {
                 await SubscriptionService.instance.resetWeeklyQuota();
@@ -76,8 +73,8 @@ class DeveloperToolsPage extends StatelessWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(left == null
-                        ? 'AI quota reset — usage syncing'
-                        : 'AI quota reset — $left left this week'),
+                        ? '已归零，剩余次数同步中'
+                        : '已归零，本周剩余 $left 次'),
                   ),
                 );
               },
@@ -92,10 +89,8 @@ class DeveloperToolsPage extends StatelessWidget {
             margin: EdgeInsets.zero,
             child: ListTile(
               leading: Icon(Icons.mic_none_outlined, color: scheme.primary),
-              title: const Text('Speech self-check'),
-              subtitle: const Text(
-                  'Lists recognition locales and runs a recognition-only test '
-                  '(no recording) to see if text comes out'),
+              title: const Text('语音识别自检'),
+              subtitle: const Text('列出可识别的语言，并只跑一次识别（不录音），看能不能出文字'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -113,10 +108,8 @@ class DeveloperToolsPage extends StatelessWidget {
               child: ListTile(
                 leading:
                     Icon(Icons.hearing_outlined, color: scheme.primary),
-                title: const Text('Android ASR diagnostics'),
-                subtitle: const Text(
-                    'Native checks A–H: recognition service, permission, '
-                    'languages, real recognition error codes'),
+                title: const Text('安卓语音识别诊断'),
+                subtitle: const Text('原生检查 A–H：识别服务、权限、语言、真实识别错误码'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -153,12 +146,12 @@ class _TrialTesterCardState extends State<TrialTesterCard> {
     final status = await svc.status();
     final days = await svc.trialDaysLeft();
     final label = switch (status) {
-      PlanStatus.pro => 'subscriber',
-      PlanStatus.trial => 'trial · $days days left',
-      PlanStatus.free => 'trial ended, not subscribed',
+      PlanStatus.pro => '会员',
+      PlanStatus.trial => '试用中，剩 $days 天',
+      PlanStatus.free => '试用已结束，未订阅',
     };
     if (!mounted) return;
-    setState(() => _msg = '$prefix  ·  now: $label');
+    setState(() => _msg = '$prefix，现在：$label');
   }
 
   Future<void> _set(Duration ago, String prefix) async {
@@ -168,13 +161,13 @@ class _TrialTesterCardState extends State<TrialTesterCard> {
 
   Future<void> _setPro() async {
     await SubscriptionService.instance.debugSetPro(true);
-    await _refresh('Marked as subscriber');
+    await _refresh('已标为会员');
   }
 
   Future<void> _clearPro() async {
     await SubscriptionService.instance.debugSetPro(false);
     await SubscriptionService.instance.debugClearTrialOverride();
-    await _refresh('Subscriber flag + forced trial start cleared');
+    await _refresh('已清除会员标记和强制的试用起点');
   }
 
   @override
@@ -192,14 +185,14 @@ class _TrialTesterCardState extends State<TrialTesterCard> {
                 Icon(Icons.hourglass_bottom, size: 20, color: scheme.primary),
                 const SizedBox(width: 8),
                 const Text(
-                  'Free trial (test only)',
+                  '试用状态（仅测试）',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             const Text(
-              'Test builds only. Restart the app after changing.',
+              '仅测试包可用。改完要重启 App 才生效。',
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 6),
@@ -209,21 +202,21 @@ class _TrialTesterCardState extends State<TrialTesterCard> {
                 TextButton(
                   onPressed: () => _set(
                     Duration.zero,
-                    'Trial start = today',
+                    '试用起点改为今天',
                   ),
                   child: const Text('归零'),
                 ),
                 TextButton(
                   onPressed: () => _set(
                     const Duration(days: 7),
-                    'Trial start = 7 days ago (ends now)',
+                    '试用起点改为 7 天前（刚好到期）',
                   ),
                   child: const Text('到期'),
                 ),
                 TextButton(
                   onPressed: () => _set(
                     const Duration(days: 8),
-                    'Trial start = 8 days ago (expired)',
+                    '试用起点改为 8 天前（已过期）',
                   ),
                   child: const Text('过期'),
                 ),
@@ -235,11 +228,11 @@ class _TrialTesterCardState extends State<TrialTesterCard> {
               children: [
                 TextButton(
                   onPressed: _setPro,
-                  child: const Text('Mark as subscriber'),
+                  child: const Text('标为会员'),
                 ),
                 TextButton(
                   onPressed: _clearPro,
-                  child: const Text('Clear'),
+                  child: const Text('清除'),
                 ),
               ],
             ),
@@ -257,7 +250,7 @@ class _TrialTesterCardState extends State<TrialTesterCard> {
 
 /// 测试用：把每周 AI 上限改成任意数字（只在开发者工具里出现）。
 ///
-/// 改的是本地覆盖值，默认仍是 100；「Back to 100」清掉覆盖。
+/// 改的是本地覆盖值，默认仍是 100；「恢复 100」清掉覆盖。
 class _QuotaTester extends StatefulWidget {
   const _QuotaTester();
 
@@ -280,30 +273,30 @@ class _QuotaTesterState extends State<_QuotaTester> {
     final left = await SubscriptionService.instance.aiRemaining();
     if (!mounted) return;
     setState(() {
-      _msg = '$prefix  ·  limit $limit/week, '
-          '${left == null ? "usage not synced" : "$left left"}';
+      _msg = '$prefix，每周上限 $limit，'
+          '${left == null ? "用量同步中" : "剩余 $left 次"}';
     });
   }
 
   Future<void> _apply() async {
     final v = int.tryParse(_ctrl.text.trim());
     if (v == null || v <= 0) {
-      setState(() => _msg = 'Enter a positive number first');
+      setState(() => _msg = '请先填一个正整数');
       return;
     }
     await SubscriptionService.instance.setWeeklyLimit(v);
-    await _refresh('Limit set to $v');
+    await _refresh('上限已改为 $v');
   }
 
   Future<void> _resetUsed() async {
     await SubscriptionService.instance.resetWeeklyQuota();
-    await _refresh('Usage cleared');
+    await _refresh('已用次数已清零');
   }
 
   Future<void> _clearOverride() async {
     await SubscriptionService.instance.setWeeklyLimit(null);
     _ctrl.clear();
-    await _refresh('Back to default 100');
+    await _refresh('已恢复默认 100');
   }
 
   @override
@@ -321,14 +314,14 @@ class _QuotaTesterState extends State<_QuotaTester> {
                 Icon(Icons.tune, size: 20, color: scheme.primary),
                 const SizedBox(width: 8),
                 const Text(
-                  'Weekly AI quota (test)',
+                  '每周 AI 次数上限（测试）',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             const Text(
-              'Override the default 100/week to test quota and paywall.',
+              '把默认的每周 100 次改成别的数字，用来测额度和付费墙。',
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 10),
@@ -341,21 +334,21 @@ class _QuotaTesterState extends State<_QuotaTester> {
                     decoration: const InputDecoration(
                       isDense: true,
                       border: OutlineInputBorder(),
-                      hintText: 'e.g. 3',
+                      hintText: '例如 3',
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
-                FilledButton(onPressed: _apply, child: const Text('Set')),
+                FilledButton(onPressed: _apply, child: const Text('设置')),
               ],
             ),
             const SizedBox(height: 4),
             Row(
               children: [
-                TextButton(onPressed: _resetUsed, child: const Text('Reset used')),
+                TextButton(onPressed: _resetUsed, child: const Text('已用归零')),
                 TextButton(
                   onPressed: _clearOverride,
-                  child: const Text('Back to 100'),
+                  child: const Text('恢复 100'),
                 ),
               ],
             ),
@@ -380,8 +373,8 @@ class _StatusTester extends StatefulWidget {
 }
 
 class _StatusTesterState extends State<_StatusTester> {
-  String _key = 'checking…';
-  String _quota = 'checking…';
+  String _key = '检查中…';
+  String _quota = '检查中…';
 
   @override
   void initState() {
@@ -391,26 +384,26 @@ class _StatusTesterState extends State<_StatusTester> {
 
   Future<void> _load() async {
     setState(() {
-      _key = 'checking…';
-      _quota = 'checking…';
+      _key = '检查中…';
+      _quota = '检查中…';
     });
     final key = await DeviceAttestService.instance.registeredKeyId();
     final line = await SubscriptionService.instance.quotaLine();
     if (!mounted) return;
     setState(() {
       _key = key == null
-          ? 'none (will block AI)'
+          ? '没有（AI 会被拦）'
           : (key.length <= 16 ? key : '${key.substring(0, 16)}…');
       _quota = line;
     });
   }
 
   Future<void> _registerNow() async {
-    setState(() => _key = 'registering…');
+    setState(() => _key = '登记中…');
     final ok = await DeviceAttestService.instance.ensureRegistered();
     if (!mounted) return;
     final err = DeviceAttestService.lastError;
-    setState(() => _key = ok ? 'registered' : 'failed: ${err ?? 'unknown'}');
+    setState(() => _key = ok ? '已登记' : '失败：${err ?? '未知原因'}');
     await _load();
   }
 
@@ -430,7 +423,7 @@ class _StatusTesterState extends State<_StatusTester> {
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
-                    'Device & quota status',
+                    '设备与额度状态',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -440,15 +433,15 @@ class _StatusTesterState extends State<_StatusTester> {
                 ),
               ],
             ),
-            Text('Key id: $_key', style: const TextStyle(fontSize: 12)),
+            Text('钥匙号：$_key', style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 2),
-            Text('Quota: $_quota', style: const TextStyle(fontSize: 12)),
+            Text('额度：$_quota', style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: _registerNow,
-                child: const Text('Register now'),
+                child: const Text('立即登记'),
               ),
             ),
           ],
