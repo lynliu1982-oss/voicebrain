@@ -7,7 +7,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../data/attest_service.dart';
+import '../../data/device_key_service.dart';
 import '../../data/subscription_service.dart';
 import 'ai_debug_page.dart';
 import 'android_asr_diagnostics_page.dart';
@@ -387,7 +387,7 @@ class _StatusTesterState extends State<_StatusTester> {
       _key = '检查中…';
       _quota = '检查中…';
     });
-    final key = await DeviceAttestService.instance.registeredKeyId();
+    final key = await DeviceKeyService.instance.deviceKey();
     final line = await SubscriptionService.instance.quotaLine();
     if (!mounted) return;
     setState(() {
@@ -400,9 +400,9 @@ class _StatusTesterState extends State<_StatusTester> {
 
   Future<void> _registerNow() async {
     setState(() => _key = '登记中…');
-    final ok = await DeviceAttestService.instance.ensureRegistered();
+    final ok = await DeviceKeyService.instance.ensureRegistered();
     if (!mounted) return;
-    final err = DeviceAttestService.lastError;
+    final err = DeviceKeyService.lastError;
     setState(() => _key = ok ? '已登记' : '失败：${err ?? '未知原因'}');
     await _load();
   }

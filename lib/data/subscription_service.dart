@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_config.dart';
 import '../dev_flags.dart';
-import 'attest_service.dart';
+import 'device_key_service.dart';
 import 'relay_service.dart';
 
 /// 用户的会员状态（只由苹果答复决定）
@@ -209,7 +209,7 @@ class SubscriptionService {
 
   /// 首页那行字：拿到数字就是数字，拿不到要说清卡在哪一步，不许一直「同步中」
   Future<String> quotaLine() async {
-    if (_isIos && await DeviceAttestService.instance.registeredKeyId() == null) {
+    if (_isIos && await DeviceKeyService.instance.deviceKey() == null) {
       return 'not synced: device not registered';
     }
     final snap = await RelayService.instance.fetchQuota();
@@ -239,15 +239,15 @@ class SubscriptionService {
   /// 等不到才拦。
   Future<QuotaCheck> checkAi() async {
     if (_isIos) {
-      if (await DeviceAttestService.instance.registeredKeyId() == null) {
+      if (await DeviceKeyService.instance.deviceKey() == null) {
         try {
-          await DeviceAttestService.instance
+          await DeviceKeyService.instance
               .ensureRegistered()
               .timeout(const Duration(seconds: 8));
         } catch (_) {
           // 超时或登记报错：按未登记处理，不在这里重试，避免卡住 AI 入口
         }
-        if (await DeviceAttestService.instance.registeredKeyId() == null) {
+        if (await DeviceKeyService.instance.deviceKey() == null) {
           return const QuotaCheck.denied(
             QuotaDeny.unregistered,
             'Device not registered. Restart the app and try again.',

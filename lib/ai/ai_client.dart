@@ -12,7 +12,7 @@ import 'package:http/http.dart' as http;
 
 import 'ai_config.dart';
 import '../data/app_database.dart';
-import '../data/attest_service.dart';
+import '../data/device_key_service.dart';
 import '../data/relay_service.dart';
 import '../dev_flags.dart';
 import '../features/legal/ai_consent.dart';
@@ -97,24 +97,20 @@ class AiClient {
     var status = 0;
 
     try {
-      // 身份凭证：本机芯片给这次请求内容盖章（App Attest）。
-      // 没盖出来：先把登记补一次，补完还盖不出才拦，并把真实原因带上。
-      var auth = await DeviceAttestService.instance.signHeaders(
-        jsonEncode(body),
-      );
+      // 身份凭证：服务器发的设备钥匙（Authorization: Bearer）。
+      // 没有钥匙：先把登记补一次，补完还没有才拦，并把真实原因带上。
+      var auth = await DeviceKeyService.instance.authHeaders();
       if (auth == null) {
-        final reason = DeviceAttestService.lastError;
-        await DeviceAttestService.instance
+        final reason = DeviceKeyService.lastError;
+        await DeviceKeyService.instance
             .ensureRegistered()
             .timeout(const Duration(seconds: 8), onTimeout: () => false);
-        auth = await DeviceAttestService.instance.signHeaders(
-          jsonEncode(body),
-        );
+        auth = await DeviceKeyService.instance.authHeaders();
         if (auth == null) {
           throw AiException(
             AiErrorKind.auth,
             'Device not registered: '
-            '${DeviceAttestService.lastError ?? reason ?? 'sign failed'}',
+            '${DeviceKeyService.lastError ?? reason ?? 'no device key'}',
           );
         }
       }
@@ -249,23 +245,19 @@ class AiClient {
     final sw = Stopwatch()..start();
 
     try {
-      // 没盖出来先把登记补一次，补完还盖不出才拦，并把真实原因带上
-      var auth = await DeviceAttestService.instance.signHeaders(
-        jsonEncode(body),
-      );
+      // 没有钥匙先把登记补一次，补完还没有才拦，并把真实原因带上
+      var auth = await DeviceKeyService.instance.authHeaders();
       if (auth == null) {
-        final reason = DeviceAttestService.lastError;
-        await DeviceAttestService.instance
+        final reason = DeviceKeyService.lastError;
+        await DeviceKeyService.instance
             .ensureRegistered()
             .timeout(const Duration(seconds: 8), onTimeout: () => false);
-        auth = await DeviceAttestService.instance.signHeaders(
-          jsonEncode(body),
-        );
+        auth = await DeviceKeyService.instance.authHeaders();
         if (auth == null) {
           throw AiException(
             AiErrorKind.auth,
             'Device not registered: '
-            '${DeviceAttestService.lastError ?? reason ?? 'sign failed'}',
+            '${DeviceKeyService.lastError ?? reason ?? 'no device key'}',
           );
         }
       }
@@ -349,13 +341,14 @@ class AiClient {
     }
   }
 
-  /// 服务器验章失败时，把本次盖章用的钥匙号和请求体哈希附在报错后面，
-  /// 方便和服务器日志逐项对照（只在测试包里显示）。
+  /// 服务器回 403 时，把本次用的设备钥匙（只显示前 8 位）附在报错后面，
+  /// 方便和服务器日志对照（只在测试包里显示）。
   String _attestDetail(int statusCode, Map<String, String>? auth) {
     if (!kDevTools || statusCode != 403 || auth == null) return '';
-    return '\n\n— 本次盖章信息 —\n'
-        '钥匙号：${auth['X-Attest-Key-Id']}\n'
-        '请求体哈希：${auth['X-Attest-Client-Data-Hash']}';
+    final bearer = auth['Authorization'] ?? '';
+    final key = bearer.startsWith('Bearer ') ? bearer.substring(7) : bearer;
+    return '\n\n— 本次设备钥匙 —\n'
+        '钥匙前 8 位：${DeviceKeyService.mask(key)}';
   }
 
   AiException _httpError(int statusCode, [String rawBody = '']) {
@@ -370,16 +363,11 @@ class AiClient {
           return const AiException(
               AiErrorKind.auth, 'Your 7-day free trial has ended.');
         case RelayDeny.unknownDevice:
-          // 服务器丢了这台设备的记录：清本机登记，下次开机重新备案一次
-          unawaited(DeviceAttestService.instance.forgetRegistration());
+          // 服务器不认识这把钥匙：清掉本机钥匙、重新登记一次（只重试一次）
+          unawaited(DeviceKeyService.instance.forgetRegistration());
           return const AiException(
               AiErrorKind.auth,
               'Device not registered. Restart the app and try again.');
-        case RelayDeny.invalidAttest:
-          // 验章失败（多半是这把钥匙没备案成功）：清本机登记，下次重新备案；
-          // 报错仍走下面的 403 分支，测试包里能看到钥匙号和哈希
-          unawaited(DeviceAttestService.instance.forgetRegistration());
-          break;
         case RelayDeny.unauthorized:
           return const AiException(
               AiErrorKind.auth, 'Device not recognised, please reopen the app.');

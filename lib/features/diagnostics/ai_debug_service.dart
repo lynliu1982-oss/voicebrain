@@ -20,6 +20,7 @@ import '../../ai/ai_client.dart';
 import '../../ai/ai_config.dart';
 import '../../ai/ai_qa_service.dart';
 import '../../ai/local_search.dart';
+import '../../data/device_key_service.dart';
 import '../../data/recording_repository.dart';
 
 /// 单个步骤的执行结果。
@@ -98,8 +99,8 @@ class AiDebugService {
   final AiClient _client;
   final RecordingRepository _repo;
 
-  /// 打码后的 key，用于展示请求参数
-  static String get maskedKey => '<本机芯片盖章，不带任何密钥>';
+  /// 打码后的设备钥匙（只显示前 8 位），用于展示请求头
+  static String maskedKey = '(未读取)';
 
   /// 跑完整四步。任何一步失败就返回（不静默继续）。
   ///
@@ -110,6 +111,11 @@ class AiDebugService {
   }) async {
     final steps = <DebugStepResult>[];
     AiDebugReport report() => AiDebugReport(question: question, steps: steps);
+
+    // 先读一次本机设备钥匙，请求头展示用（只显示前 8 位）
+    maskedKey = DeviceKeyService.mask(
+      await DeviceKeyService.instance.deviceKey(),
+    );
 
     // ══════════ Step 1 · 提关键词 ══════════
     final s1Watch = Stopwatch()..start();
@@ -244,8 +250,7 @@ class AiDebugService {
     final bodyForDisplay = Map<String, Object>.from(requestBody);
     final headersForDisplay = {
       'Content-Type': 'application/json',
-      'X-Attest-Key-Id': maskedKey,
-      'X-Attest-Assertion': '（芯片盖章）',
+      'Authorization': 'Bearer $maskedKey',
     };
 
     steps.add(DebugStepResult(

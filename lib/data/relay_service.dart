@@ -12,7 +12,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import 'attest_service.dart';
+import 'device_key_service.dart';
 import 'server_config.dart';
 
 /// 服务器给的这一周数字
@@ -31,7 +31,6 @@ enum RelayDeny {
   quotaExceeded,
   subscriptionRequired,
   unknownDevice,
-  invalidAttest,
   unauthorized,
   other,
 }
@@ -44,28 +43,28 @@ class RelayService {
   /// 上一次查额度的失败原因（界面要显示卡在哪一步，不能一直「同步中」）
   static String? lastError;
 
-  /// 问服务器这张证明本周还剩几次。
+  /// 问服务器这台设备本周还剩几次。
   ///
   /// 只认 remaining；拉不到返回 null，并把原因写进 lastError，本地什么都不算。
   Future<QuotaSnapshot?> fetchQuota() async {
     lastError = null;
-    final keyId = await DeviceAttestService.instance.registeredKeyId();
-    if (keyId == null) {
-      lastError = 'no key in keychain';
+    final auth = await DeviceKeyService.instance.authHeaders();
+    if (auth == null) {
+      lastError = DeviceKeyService.lastError ?? 'no device key';
       return null;
     }
     try {
       final resp = await http.get(
         Uri.parse('$serverBaseUrl/v1/device/quota'),
-        headers: {'X-Attest-Key-Id': keyId},
+        headers: auth,
       ).timeout(const Duration(seconds: 15));
       if (resp.statusCode != 200) {
         final code = errorCodeOf(utf8.decode(resp.bodyBytes, allowMalformed: true));
         lastError = 'http ${resp.statusCode} ${code ?? ''}'.trim();
         debugPrint('quota fetch failed: ${resp.statusCode} $code');
-        // 服务器不认识这台设备：清本机登记，下次开机重新备案
+        // 服务器不认识这台设备：清本机钥匙，重新登记一次
         if (code == 'unknown_device') {
-          await DeviceAttestService.instance.forgetRegistration();
+          await DeviceKeyService.instance.forgetRegistration();
         }
         return null;
       }
@@ -125,9 +124,6 @@ class RelayService {
       case 'unknown_device':
       case 'unattested':
         return RelayDeny.unknownDevice;
-      case 'invalid_attestation':
-      case 'attestation_invalid':
-        return RelayDeny.invalidAttest;
       case 'unauthorized':
       case 'invalid_token':
         return RelayDeny.unauthorized;

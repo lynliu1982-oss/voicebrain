@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'app_root.dart';
 import 'app_theme.dart';
 import 'data/iap_service.dart';
-import 'data/attest_service.dart';
+import 'data/device_key_service.dart';
 import 'data/relay_service.dart';
 import 'data/subscription_service.dart';
 import 'features/recorder/speech_locale.dart';
@@ -15,7 +15,7 @@ Future<void> main() async {
   // 初始化试用起点与月度额度（本地）
   await SubscriptionService.instance.init();
   // 设备登记：第一次开机做一次，失败本次不重试，下次开机再来
-  unawaited(DeviceAttestService.instance.ensureRegistered());
+  unawaited(DeviceKeyService.instance.ensureRegistered());
   // 启动时跟服务器对一次本周已用次数
   unawaited(RelayService.instance.fetchQuota());
   // 识别语言偏好（跟系统 / 中文 / English）
