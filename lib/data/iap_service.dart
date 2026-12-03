@@ -99,6 +99,45 @@ class IapService extends ChangeNotifier {
 
   final Map<PlanId, ProductDetails> _products = {};
 
+  /// 商店后台配的免费试用（Introductory Offer）。没配置就没有这条，
+  /// 界面上就不会承诺试用——绝不凭空写"7 天免费"。
+  final Map<PlanId, Map<String, dynamic>> _intro = {};
+
+  /// 某一档的免费试用天数；没有免费试用返回 null
+  int? trialDays(PlanId id) {
+    final raw = _intro[id];
+    if (raw == null) return null;
+    if ((raw['mode'] as String?) != 'free') return null;
+    final count = (raw['count'] as num?)?.toInt() ?? 0;
+    final unit = raw['unit'] as String? ?? '';
+    if (unit == 'day') return count;
+    if (unit == 'week') return count * 7;
+    if (unit == 'month') return count * 30;
+    return null;
+  }
+
+  bool get hasFreeTrial =>
+      PlanId.values.any((id) => trialDays(id) != null);
+
+  Future<void> loadIntroOffers() async {
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      final raw = await _storeChannel
+          .invokeMapMethod<String, dynamic>('introOffers');
+      if (raw == null) return;
+      _intro.clear();
+      for (final id in PlanId.values) {
+        final entry = raw[id.productId];
+        if (entry is Map) {
+          _intro[id] = Map<String, dynamic>.from(entry);
+        }
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Intro offer lookup failed: $e');
+    }
+  }
+
   ProductDetails? product(PlanId id) => _products[id];
 
   /// 商店返回的本地化价格。没拿到商品时返回 null（页面显示占位，不写死美元）
@@ -170,6 +209,8 @@ class IapService extends ChangeNotifier {
           ? null
           : '${resp.error!.code}: ${resp.error!.message}';
       notifyListeners();
+      // 价格到手后再问一次试用，界面按商店真实配置显示
+      unawaited(loadIntroOffers());
     } catch (e) {
       loaded = true;
       error = e.toString();

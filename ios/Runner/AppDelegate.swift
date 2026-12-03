@@ -40,6 +40,11 @@ final class StoreKitBridge {
           let state = await StoreKitBridge.entitlementState()
           DispatchQueue.main.async { result(state) }
         }
+      case "introOffers":
+        Task {
+          let offers = await StoreKitBridge.introOffers()
+          DispatchQueue.main.async { result(offers) }
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -84,6 +89,42 @@ final class StoreKitBridge {
   }
 
   // MARK: - 设备令牌（服务器发的，Keychain 存）
+
+  /// 商店里配的 Introductory Offer（免费试用）。
+  ///
+  /// 只报事实：有没有试用、多少天、试用结束后多少钱。天数不在代码里写死，
+  /// 全部以 App Store Connect 后台配置为准；没配置就返回空字典。
+  static func introOffers() async -> [String: Any] {
+    var out: [String: Any] = [:]
+    let ids = ["annual", "weekly"]
+    guard let products = try? await Product.products(for: ids) else { return out }
+    for product in products {
+      guard let sub = product.subscription,
+            let offer = sub.introductoryOffer else { continue }
+      let unit: String
+      switch offer.period.unit {
+      case .day: unit = "day"
+      case .week: unit = "week"
+      case .month: unit = "month"
+      case .year: unit = "year"
+      @unknown default: unit = ""
+      }
+      let mode: String
+      switch offer.paymentMode {
+      case .freeTrial: mode = "free"
+      case .payAsYouGo: mode = "payAsYouGo"
+      case .payUpFront: mode = "payUpFront"
+      @unknown default: mode = ""
+      }
+      out[product.id] = [
+        "count": offer.period.value,
+        "unit": unit,
+        "mode": mode,
+        "displayPrice": product.displayPrice,
+      ]
+    }
+    return out
+  }
 
   /// 会员判定的三值答复：active / none / unknown。
   ///

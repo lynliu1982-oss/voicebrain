@@ -11,6 +11,8 @@
 /// - 合规小字随平台切换（iOS: Apple ID → Subscriptions；Android: Google Play）
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/iap_service.dart';
@@ -48,7 +50,11 @@ class _PaywallPageState extends State<PaywallPage> {
   void initState() {
     super.initState();
     _iap.addListener(_onIap);
-    if (!_iap.loaded) _iap.loadProducts();
+    if (!_iap.loaded) {
+      _iap.loadProducts();
+    } else {
+      unawaited(_iap.loadIntroOffers());
+    }
   }
 
   @override
@@ -173,30 +179,23 @@ class _PaywallPageState extends State<PaywallPage> {
   }
 
   String _legalLine() {
-    final annualPrice = _iap.price(PlanId.annual);
-    if (_selected == PlanId.annual) {
-      final p = annualPrice;
-      if (p == null) {
-        return 'Price is loading from the App Store. '
-            'Tap the price above to retry.';
-      }
-      return 'Subscription: $p per year. Auto-renews yearly unless '
-          'cancelled at least 24 hours before it ends. The 7-day free '
-          'trial is a one-time period on first install and is not a '
-          'charge-free period after purchase. Cancel or change your plan '
-          'in Settings → Apple Account → Subscriptions; refunds are '
-          'handled by Apple.';
-    }
-    final weekly = _iap.price(PlanId.weekly);
-    if (weekly == null) {
+    final price = _selected == PlanId.annual
+        ? _iap.price(PlanId.annual)
+        : _iap.price(PlanId.weekly);
+    if (price == null) {
       return 'Price is loading from the App Store. '
           'Tap the price above to retry.';
     }
-    return 'Subscription: $weekly per week. Auto-renews weekly unless '
-        'cancelled at least 24 hours before it ends. The 7-day free '
-        'trial is a one-time period on first install and is not a '
-        'charge-free period after purchase. Cancel or change your plan '
-        'in Settings → Apple Account → Subscriptions; refunds are '
+    final trial = _iap.trialDays(_selected);
+    final per = _selected == PlanId.annual ? 'year' : 'week';
+    final renew = _selected == PlanId.annual ? 'yearly' : 'weekly';
+    final head = trial == null
+        ? 'Subscription: $price per $per.'
+        : '$trial days free, then $price per $per.';
+    return '$head Auto-renews $renew unless cancelled at least 24 hours '
+        'before it ends. ${trial == null ? '' : 'The free trial is a '
+            'one-time offer for new subscribers. '}Cancel or change your '
+        'plan in Settings → Apple Account → Subscriptions; refunds are '
         'handled by Apple.';
   }
 
@@ -312,7 +311,10 @@ class _PaywallPageState extends State<PaywallPage> {
     );
   }
 
-  /// 顶部：品牌 → FREE → for 7 days → 标语 → 主按钮
+  /// 商店后台给这一档配的免费试用天数；没配就是 null
+  int? get _trialDays => _iap.trialDays(_selected);
+
+  /// 顶部：品牌 → FREE → for N days → 标语 → 主按钮
   /// 尺寸按 `付费墙-FREE版.html`（1170×2532，1pt = 3px）折算
   Widget _hero() {
     return Padding(
@@ -341,7 +343,7 @@ class _PaywallPageState extends State<PaywallPage> {
           ),
           const SizedBox(height: 17),
           Text(
-            widget.headline ?? 'FREE',
+            widget.headline ?? (_trialDays != null ? 'FREE' : 'Voicebrain Pro'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: widget.headline == null ? 75 : 34,
@@ -359,8 +361,9 @@ class _PaywallPageState extends State<PaywallPage> {
             ),
           ),
           const SizedBox(height: 7),
+          if (widget.subline != null || _trialDays != null)
           Text(
-            widget.subline ?? 'for 7 days',
+            widget.subline ?? 'for $_trialDays days',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,
@@ -373,7 +376,7 @@ class _PaywallPageState extends State<PaywallPage> {
           const SizedBox(height: 10),
           // 苹果 3.1.2：免费试用要写清楚谁有资格，否则回头客以为还能白拿 7 天
           // 试用已结束的语境不写这句
-          if (widget.headline == null)
+          if (widget.headline == null && _trialDays != null)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
               child: Text(
@@ -511,7 +514,9 @@ class _PaywallPageState extends State<PaywallPage> {
                           style: TextStyle(fontSize: 15),
                         ),
                         TextSpan(
-                          text: '7 days free',
+                          text: _iap.trialDays(id) != null
+                              ? '${_iap.trialDays(id)} days free'
+                              : '',
                           style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w500,
@@ -584,11 +589,14 @@ class _PaywallPageState extends State<PaywallPage> {
   Widget _cta() {
     // 按钮里用 StackFit.expand，箭头才能贴到最右边；
     // 以前 Stack 只跟文字一样宽，箭头被摆到文字上，看起来像两个字叠一起
+    final trial = _iap.trialDays(_selected);
     final label = _busy
         ? 'Connecting…'
         : (_iap.product(_selected) == null
             ? 'Loading price…'
-            : 'Continue');
+            : (trial != null
+                ? 'Start $trial-day free trial'
+                : 'Continue'));
     return GestureDetector(
       onTap: _buy,
       behavior: HitTestBehavior.opaque,
