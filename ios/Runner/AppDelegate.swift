@@ -101,20 +101,29 @@ final class StoreKitBridge {
     for product in products {
       guard let sub = product.subscription,
             let offer = sub.introductoryOffer else { continue }
+      let unitValue = offer.period.unit
       let unit: String
-      switch offer.period.unit {
-      case .day: unit = "day"
-      case .week: unit = "week"
-      case .month: unit = "month"
-      case .year: unit = "year"
-      @unknown default: unit = ""
+      if unitValue == .day {
+        unit = "day"
+      } else if unitValue == .week {
+        unit = "week"
+      } else if unitValue == .month {
+        unit = "month"
+      } else if unitValue == .year {
+        unit = "year"
+      } else {
+        unit = ""
       }
+      let modeValue = offer.paymentMode
       let mode: String
-      switch offer.paymentMode {
-      case .freeTrial: mode = "free"
-      case .payAsYouGo: mode = "payAsYouGo"
-      case .payUpFront: mode = "payUpFront"
-      @unknown default: mode = ""
+      if modeValue == .freeTrial {
+        mode = "free"
+      } else if modeValue == .payAsYouGo {
+        mode = "payAsYouGo"
+      } else if modeValue == .payUpFront {
+        mode = "payUpFront"
+      } else {
+        mode = ""
       }
       out[product.id] = [
         "count": offer.period.value,
