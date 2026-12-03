@@ -191,7 +191,7 @@ class _PaywallPageState extends State<PaywallPage> {
     final renew = _selected == PlanId.annual ? 'yearly' : 'weekly';
     final head = trial == null
         ? 'Subscription: $price per $per.'
-        : '$trial days free, then $price per $per.';
+        : 'Free trial, then $price per $per.';
     return '$head Auto-renews $renew unless cancelled at least 24 hours '
         'before it ends. ${trial == null ? '' : 'The free trial is a '
             'one-time offer for new subscribers. '}Cancel or change your '
@@ -363,7 +363,7 @@ class _PaywallPageState extends State<PaywallPage> {
           const SizedBox(height: 7),
           if (widget.subline != null || _trialDays != null)
           Text(
-            widget.subline ?? 'for $_trialDays days',
+            widget.subline ?? 'free trial',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,
@@ -514,9 +514,7 @@ class _PaywallPageState extends State<PaywallPage> {
                           style: TextStyle(fontSize: 15),
                         ),
                         TextSpan(
-                          text: _iap.trialDays(id) != null
-                              ? '${_iap.trialDays(id)} days free'
-                              : '',
+                          text: _iap.trialDays(id) != null ? 'free trial' : '',
                           style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w500,
@@ -595,7 +593,7 @@ class _PaywallPageState extends State<PaywallPage> {
         : (_iap.product(_selected) == null
             ? 'Loading price…'
             : (trial != null
-                ? 'Start $trial-day free trial'
+                ? 'Start free trial'
                 : 'Continue'));
     return GestureDetector(
       onTap: _buy,
