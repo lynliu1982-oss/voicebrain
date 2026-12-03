@@ -38,6 +38,8 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   /// 付费墙是否已经盖在最上层，避免反复叠加
   bool _paywallOpen = false;
+  // 用户这次运行里主动关过付费墙，后续自动弹（后台核对完、回前台）就不再补弹
+  bool _paywallDismissedThisRun = false;
 
   @override
   void initState() {
@@ -95,6 +97,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       return;
     }
     if (_stage != _Stage.home) return;
+    if (_paywallDismissedThisRun) return;
     await _pushPaywall();
   }
 
@@ -115,13 +118,14 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     await RelayService.instance.fetchQuota();
     if (!mounted) return;
     if (_paywallOpen) return;
+    if (_paywallDismissedThisRun) return;
     if (await _isPro()) return;
     if (_stage == _Stage.home) await _pushPaywall();
   }
 
   /// 整页盖住付费墙（试用期内也弹，关掉继续用）
   Future<void> _pushPaywall() async {
-    if (_paywallOpen) return;
+    if (_paywallOpen || _paywallDismissedThisRun) return;
     _paywallOpen = true;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -135,6 +139,8 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       ),
     );
     _paywallOpen = false;
+    // 走到这里说明用户把付费墙关了（没关的话不会返回），本次运行不再自动补弹
+    _paywallDismissedThisRun = true;
   }
 
   Future<void> _markDone() async {
