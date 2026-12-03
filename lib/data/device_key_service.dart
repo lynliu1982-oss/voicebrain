@@ -19,7 +19,9 @@ import 'server_config.dart';
 
 /// 登记门：固定口令，只在登记时用一次。
 /// 换口令要发新版 App 并同时改服务器。
-const String kAppSecret = 'HplKDQTIOKl0ScjScDzTgBWEo7UcWov23Au4qkQjr_8';
+/// 口令不进代码仓库（仓库公开）：编译时由外部注入，见 CI 的 APP_SECRET。
+const String kAppSecret =
+    String.fromEnvironment('APP_SECRET', defaultValue: '');
 
 class DeviceKeyService {
   DeviceKeyService._();
@@ -68,6 +70,11 @@ class DeviceKeyService {
 
     final existing = await deviceKey();
     if (existing != null) return true;
+
+    if (kAppSecret.isEmpty) {
+      lastError = 'build has no APP_SECRET';
+      return false;
+    }
 
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
