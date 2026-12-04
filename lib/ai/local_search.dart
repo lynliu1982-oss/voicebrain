@@ -189,29 +189,6 @@ class LocalSearch {
     return results.take(limit).toList();
   }
 
-  /// 兜底：问题里一个实词都提不出来时（比如「上次聊的那个事」），
-  /// 直接把最近的几条转录稿交给模型，由它自己挑有没有相关的。
-  ///
-  /// 只在关键词为空时用，关键词提出来了但一条都没命中，仍然按「没找到」处理。
-  static List<Snippet> recent(
-    List<Recording> recordings, {
-    int limit = 5,
-  }) {
-    final usable = recordings.where((r) => r.text.trim().isNotEmpty).toList()
-      ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
-    return usable.take(limit).map((r) {
-      final text = r.text.trim();
-      return Snippet(
-        recordingId: r.id ?? 0,
-        title: r.title,
-        recordedAt: r.recordedAt,
-        text: text.length <= 800 ? text : '${text.substring(0, 800)}…',
-        fullText: text,
-        score: 0,
-      );
-    }).toList();
-  }
-
   /// 找关键词在原文中的位置，截取关键词周围的一段（让发给模型的片段更聚焦）
   static String _extractWindow(String text, List<String> keywords) {
     if (text.length <= 400) return text;

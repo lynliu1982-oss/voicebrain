@@ -137,7 +137,7 @@ class AiDebugService {
         DebugField(
             '关键词与权重',
             query.keywords.isEmpty
-                ? '（空 —— 问题里没有可用实词，会退化为最近几条）'
+                ? '（空 —— 问题里没有可用实词，正常流程会直接判没找到）'
                 : query.keywords
                     .map((k) => '· $k  ×${query.weightOf(k).toStringAsFixed(2)}')
                     .join('\n')),

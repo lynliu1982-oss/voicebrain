@@ -34,12 +34,20 @@ void main() {
     expect(hits.first.recordingId, 1);
   });
 
-  test('没有任何实词的问题，关键词为空，走最近几条兜底', () {
+  test('没有任何实词的问题，关键词为空，直接判没找到', () {
     final corpus = [rec(1, '随便聊了两句。')];
     final q = LocalKeywords.build('上次聊的那个事', corpus);
     expect(q.keywords, isEmpty);
     expect(q.timeHint, isNull);
-    expect(LocalSearch.recent(corpus).length, 1);
+    // 没有关键词就没有命中，Ask AI 会直接告诉用户没找到，不发模型请求
+    expect(LocalSearch.search(corpus, q), isEmpty);
+  });
+
+  test('问题里的词笔记里没有，直接判没找到，不做兜底', () {
+    final corpus = [rec(1, '随便聊了两句。')];
+    final q = LocalKeywords.build('客户说的预算是多少', corpus);
+    expect(q.keywords, isEmpty);
+    expect(LocalSearch.search(corpus, q), isEmpty);
   });
 
   test('笔记里根本不存在的词会被丢掉', () {

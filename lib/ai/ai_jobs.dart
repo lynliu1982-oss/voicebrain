@@ -54,16 +54,10 @@ class AskJobCenter extends ChangeNotifier {
       //    拆词不需要理解语义，搬到手机上以后一次提问只发一次请求、只扣一次。
       final all = await _repo.allTranscribed();
       final query = LocalKeywords.build(q, all);
-      var snippets = LocalSearch.search(all, query);
-
-      // 问题里一个实词都提不出来（「上次聊的那个事」这种）：
-      // 退化为最近几条，让模型自己挑，仍然只发一次请求。
-      if (snippets.isEmpty && query.keywords.isEmpty) {
-        snippets = LocalSearch.recent(all);
-      }
+      final snippets = LocalSearch.search(all, query);
 
       if (snippets.isEmpty) {
-        // 本地确实没有可用的原文 → 不再提交模型，不扣次数
+        // 本地一条都没命中 → 明确告诉用户没找到，不提交模型、不扣次数
         await _saveHistory(q, 'No matching notes found', notFound: true);
         result = const AskResult(
           answer: 'No matching notes found',
