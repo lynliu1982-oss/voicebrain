@@ -13,8 +13,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-
 import 'ai_client.dart';
 import 'ai_config.dart';
 import 'local_search.dart';
@@ -63,113 +61,8 @@ class AiQaService {
 
   final AiClient _client;
 
-  // ───────────────────────── 第一步：提关键词 ─────────────────────────
 
-  static const extractSystemPrompt = '''
-你是一个检索条件提取器。用户会给出一句问题，你的任务**只是**从问题里提取用来在本地笔记里搜索的条件。
-
-严格要求：
-1. **绝对不要回答问题**，不要解释，不要寒暄。
-2. 只输出一个 JSON 对象，不要输出任何其它文字，不要用 markdown 代码块包裹。
-3. JSON 格式固定为：
-{"keywords": ["关键词1", "关键词2"], "time_hint": "时间说法或空字符串", "people": ["人名或空数组"]}
-
-说明：
-- keywords：从问题里抽出的、最可能出现在原始笔记里的实词。2–6 个。去掉"我""的""吗"这类虚词。
-- **每个关键词只写词本身，不要加任何引号、书名号、括号、句号，也不要带前后空格。**
-  例：要输出 大象 ，不要输出 "大象" 或 「大象」 或 “大象” 或 大象。
-- time_hint：如果问题里带时间（如"上个月""上周""10月"），原样放进来；没有就填空字符串。
-- people：问题里出现的具体人名、公司名、项目名。没有就空数组。同样不要加引号。
-''';
-
-  /// 用问题换检索条件。失败时返回一个退化的查询（直接把问题拆成词），保证流程不中断。
-  Future<SearchQuery> extractQuery(String question) async {
-    try {
-      final raw = await _client.chat(
-        [
-          {'role': 'system', 'content': extractSystemPrompt},
-          {'role': 'user', 'content': question},
-        ],
-        jsonMode: true,
-        tag: 'ask.keywords',
-      );
-      return _parseQuery(raw, question);
-    } catch (e) {
-      debugPrint('提关键词失败，退化为本地分词: $e');
-      return SearchQuery(keywords: naiveTokens(question));
-    }
-  }
-
-  SearchQuery _parseQuery(String raw, String question) {
-    try {
-      // 模型有时会包一层 ```json ```
-      var s = raw.trim();
-      if (s.startsWith('```')) {
-        s = s.replaceAll(RegExp(r'^```[a-zA-Z]*\s*'), '').replaceAll(RegExp(r'```\s*$'), '');
-      }
-      final decoded = jsonDecode(s.trim());
-      if (decoded is! Map) {
-        return SearchQuery(keywords: naiveTokens(question));
-      }
-      final kws = <String>[];
-      final rawKws = decoded['keywords'];
-      if (rawKws is List) {
-        for (final k in rawKws) {
-          final s = _cleanTerm(k?.toString() ?? '');
-          if (s.isNotEmpty) kws.add(s);
-        }
-      }
-      final people = <String>[];
-      final rawPeople = decoded['people'];
-      if (rawPeople is List) {
-        for (final p in rawPeople) {
-          final s = _cleanTerm(p?.toString() ?? '');
-          if (s.isNotEmpty) people.add(s);
-        }
-      }
-      final timeHint = _cleanTerm(decoded['time_hint']?.toString() ?? '');
-
-      if (kws.isEmpty && people.isEmpty && timeHint.isEmpty) {
-        return SearchQuery(keywords: naiveTokens(question));
-      }
-      return SearchQuery(
-        keywords: kws,
-        timeHint: timeHint.isEmpty ? null : timeHint,
-        people: people,
-      );
-    } catch (e) {
-      debugPrint('解析检索条件失败: $e');
-      return SearchQuery(keywords: naiveTokens(question));
-    }
-  }
-
-  /// 清洗模型返回的词：去掉各种引号、括号、句号、首尾空白。
-  ///
-  /// 模型经常把 ["大象"] 写成 ["\"大象\""] 或 ["「大象」"] 或 ["大象。"],
-  /// 这些带装饰的词拿去本地匹配永远匹配不上，所以统一剃干净。
-  /// 具体规则见 [LocalSearch.normalizeTerm]，两处保持一致。
-  static String _cleanTerm(String raw) => LocalSearch.normalizeTerm(raw);
-
-  /// 兜底分词：去掉虚词，按空格/标点切开。粗糙但保证能用。
-  ///
-  /// 调试页复用同一份，保证两边行为一致。
-  static List<String> naiveTokens(String q) {
-    const stop = {
-      '我', '的', '了', '吗', '呢', '是', '在', '有', '和', '与', '都',
-      '什么', '怎么', '怎样', '哪些', '哪个', '请问', '一下', '帮我',
-      '还记得', '我说过', '说过', '关于', '那个', '这个',
-    };
-    final cleaned = q
-        .replaceAll(RegExp(r'[，。？！,.?!、；;：:\s]+'), ' ')
-        .trim();
-    final parts = cleaned
-        .split(' ')
-        .where((s) => s.isNotEmpty && !stop.contains(s))
-        .toList();
-    return parts.isEmpty ? [q] : parts.take(6).toList();
-  }
-
-  // ───────────────────────── 第二步：基于原文作答 ─────────────────────────
+  // ───────────────────────── 基于原文作答 ─────────────────────────
 
   static const answerSystemPrompt = '''
 你是一个私人笔记问答助手。用户会给你：

@@ -6,7 +6,7 @@
 /// 这个文件**不改动正常问答流程**，而是按同样的四步走一遍，
 /// 把每一步的原始数据都留下来：
 ///
-///   Step 1 · 提关键词（发给模型的 prompt + 模型原始返回 + 解析结果）
+///   Step 1 · 本地提关键词（纯本地拆词，不发模型请求，不花额度）
 ///   Step 2 · 本地检索（检索词、命中条数、每条原文、最终选中哪几条）
 ///   Step 3 · 提交给大模型（完整 prompt + 请求参数，key 打码）
 ///   Step 4 · 模型返回（状态码 + 原始 JSON + 抽取文本 + 出处映射）
@@ -14,11 +14,10 @@ library;
 
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-
 import '../../ai/ai_client.dart';
 import '../../ai/ai_config.dart';
 import '../../ai/ai_qa_service.dart';
+import '../../ai/local_keywords.dart';
 import '../../ai/local_search.dart';
 import '../../data/device_key_service.dart';
 import '../../data/recording_repository.dart';
@@ -117,65 +116,40 @@ class AiDebugService {
       await DeviceKeyService.instance.deviceKey(),
     );
 
-    // ══════════ Step 1 · 提关键词 ══════════
+    // ══════════ Step 1 · 本地提关键词 ══════════
+    // 拆词在手机上做，不发模型请求，所以不花额度。
     final s1Watch = Stopwatch()..start();
-    final extractMessages = <Map<String, String>>[
-      {'role': 'system', 'content': AiQaService.extractSystemPrompt},
-      {'role': 'user', 'content': question},
-    ];
-
-    final raw1 = await _client.chatRaw(extractMessages, jsonMode: true);
+    final all = await _repo.allTranscribed();
+    final query = LocalKeywords.build(question, all);
     s1Watch.stop();
-    final s1Ms = s1Watch.elapsedMilliseconds;
-
-    if (!raw1.ok) {
-      steps.add(DebugStepResult(
-        title: 'Step 1 · LLM 返回的关键词',
-        failed: true,
-        error: 'HTTP ${raw1.statusCode}\n\n${raw1.rawJson}',
-        fields: [
-          DebugField('耗时', '$s1Ms ms'),
-          DebugField('发给模型的请求（system + user）',
-              _formatMessages(extractMessages), monospace: true),
-        ],
-      ));
-      onStep?.call(report());
-      return report();
-    }
-
-    final rawReturn1 = raw1.extractedContent!;
-    final query = _parseQuery(rawReturn1, question);
-    final usedFallback = _lastParseFellBack;
 
     steps.add(DebugStepResult(
-      title: 'Step 1 · LLM 返回的关键词',
+      title: 'Step 1 · 本地提关键词',
       fields: [
         DebugField('用户问题（原句，未加工）', question),
-        DebugField('耗时', '$s1Ms ms'),
-        DebugField('发给模型的 prompt（原文）',
-            _formatMessages(extractMessages),
-            monospace: true),
-        DebugField('模型返回的原始字符串（未美化）', rawReturn1, monospace: true),
-        DebugField('解析出的关键词', query.keywords.isEmpty
-            ? '（空）'
-            : query.keywords.map((k) => '· $k').join('\n')),
-        DebugField('解析出的时间提示', (query.timeHint ?? '').isEmpty
-            ? '（无）'
-            : query.timeHint!),
-        DebugField('解析出的人物', query.people.isEmpty
-            ? '（无）'
-            : query.people.map((p) => '· $p').join('\n')),
+        DebugField('耗时', '${s1Watch.elapsedMilliseconds} ms（纯本地，无网络）'),
         DebugField(
-            '是否退化为本地分词',
-            usedFallback ? '是（JSON 解析失败，改用问题本身拆词）' : '否'),
-        DebugField('HTTP 状态码', '${raw1.statusCode}'),
+            '判定规则',
+            '停用词表剔除虚词（长词整段剔除、单字只剥首尾）；'
+            '再拿全部转录稿当词典，没出现过的片段直接丢。'
+            '词越长、在笔记里越罕见，权重越高；不限个数。'),
+        DebugField('本机转录稿总数', '${all.length} 条'),
+        DebugField(
+            '关键词与权重',
+            query.keywords.isEmpty
+                ? '（空 —— 问题里没有可用实词，会退化为最近几条）'
+                : query.keywords
+                    .map((k) => '· $k  ×${query.weightOf(k).toStringAsFixed(2)}')
+                    .join('\n')),
+        DebugField(
+            '时间提示',
+            (query.timeHint ?? '').isEmpty ? '（无）' : query.timeHint!),
       ],
     ));
     onStep?.call(report());
 
     // ══════════ Step 2 · 本地检索 ══════════
     final s2Watch = Stopwatch()..start();
-    final all = await _repo.allTranscribed();
 
     // 和正常流程完全一样：限制取 5 条
     final allHits = LocalSearch.search(all, query, limit: 999);
@@ -324,59 +298,6 @@ class AiDebugService {
 
   // ─────────────────────── 辅助 ───────────────────────
 
-  /// 解析关键词的最近一次结果是否退化过（供 Step 1 展示）
-  bool _lastParseFellBack = false;
-
-  /// 和 [AiQaService] 的私有解析逻辑保持一致。
-  SearchQuery _parseQuery(String raw, String question) {
-    _lastParseFellBack = false;
-    try {
-      var s = raw.trim();
-      if (s.startsWith('```')) {
-        s = s
-            .replaceAll(RegExp(r'^```[a-zA-Z]*\s*'), '')
-            .replaceAll(RegExp(r'```\s*$'), '');
-      }
-      final decoded = jsonDecode(s.trim());
-      if (decoded is! Map) {
-        _lastParseFellBack = true;
-        return SearchQuery(keywords: AiQaService.naiveTokens(question));
-      }
-      final kws = <String>[];
-      final rawKws = decoded['keywords'];
-      if (rawKws is List) {
-        for (final k in rawKws) {
-          final v = LocalSearch.normalizeTerm(k?.toString() ?? '');
-          if (v.isNotEmpty) kws.add(v);
-        }
-      }
-      final people = <String>[];
-      final rawPeople = decoded['people'];
-      if (rawPeople is List) {
-        for (final p in rawPeople) {
-          final v = LocalSearch.normalizeTerm(p?.toString() ?? '');
-          if (v.isNotEmpty) people.add(v);
-        }
-      }
-      final timeHint =
-          LocalSearch.normalizeTerm(decoded['time_hint']?.toString() ?? '');
-
-      if (kws.isEmpty && people.isEmpty && timeHint.isEmpty) {
-        _lastParseFellBack = true;
-        return SearchQuery(keywords: AiQaService.naiveTokens(question));
-      }
-      return SearchQuery(
-        keywords: kws,
-        timeHint: timeHint.isEmpty ? null : timeHint,
-        people: people,
-      );
-    } catch (e) {
-      debugPrint('调试页解析关键词失败: $e');
-      _lastParseFellBack = true;
-      return SearchQuery(keywords: AiQaService.naiveTokens(question));
-    }
-  }
-
   /// 判断模型是否明确说没找到（与正常流程的规则一致）
   static bool _isNotFound(String answer) {
     if (!RegExp(r'\[\d+\]').hasMatch(answer)) return true;
@@ -413,15 +334,6 @@ class AiDebugService {
     return '（模型没有返回 reasoning_content）';
   }
 
-  static String _formatMessages(List<Map<String, String>> messages) {    final buf = StringBuffer();
-    for (final m in messages) {
-      buf.writeln('【${m['role']}】');
-      buf.writeln(m['content']);
-      buf.writeln();
-    }
-    return buf.toString().trimRight();
-  }
-
   static String _formatRequestBody(Map<String, Object> body) {
     try {
       // messages 太长，单独在别的字段里展示了，这里只列参数
@@ -445,8 +357,8 @@ class AiDebugService {
     if (q.people.isNotEmpty) {
       buf.writeln('人物/对象：${q.people.join("、")}');
     }
-    buf.writeln('打分规则：命中关键词 +10；出现多次额外加分；命中人物 +8；'
-        '时间提示命中 +5');
+    buf.writeln('打分规则：命中关键词 +10 乘该词权重（词越长、在笔记里越罕见，权重越高）；'
+        '出现多次额外加分；命中人物 +8；时间提示命中 +5');
     buf.writeln('结果按分数倒序，同分时新的在前；取前 ${AiConfig.maxSnippets} 条发给模型');
     return buf.toString().trimRight();
   }

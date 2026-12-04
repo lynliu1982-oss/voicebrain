@@ -12,10 +12,19 @@ class SearchQuery {
     this.keywords = const [],
     this.timeHint,
     this.people = const [],
+    this.weights = const {},
   });
 
   /// 关键词（最重要的检索依据）
   final List<String> keywords;
+
+  /// 关键词权重：词越长、在笔记里越罕见，权重越高。
+  ///
+  /// 词典里没有的（比如模型给的关键词）按 1.0 算，行为与以前一致。
+  final Map<String, double> weights;
+
+  /// 取某个关键词的权重，没登记就按 1.0。
+  double weightOf(String keyword) => weights[keyword] ?? 1.0;
 
   /// 时间提示，例如「上个月」「上周五」「10月」
   final String? timeHint;
@@ -137,7 +146,8 @@ class LocalSearch {
         final k = kw.toLowerCase();
         final hits = _countOccurrences(lower, k);
         if (hits > 0) {
-          score += 10 + (hits - 1) * 3; // 多次出现加分
+          final w = query.weightOf(kw);
+          score += (10 + (hits - 1) * 3) * w; // 多次出现加分，权重放大
           bestKeyword ??= kw;
         }
       }
@@ -177,6 +187,29 @@ class LocalSearch {
     });
 
     return results.take(limit).toList();
+  }
+
+  /// 兜底：问题里一个实词都提不出来时（比如「上次聊的那个事」），
+  /// 直接把最近的几条转录稿交给模型，由它自己挑有没有相关的。
+  ///
+  /// 只在关键词为空时用，关键词提出来了但一条都没命中，仍然按「没找到」处理。
+  static List<Snippet> recent(
+    List<Recording> recordings, {
+    int limit = 5,
+  }) {
+    final usable = recordings.where((r) => r.text.trim().isNotEmpty).toList()
+      ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
+    return usable.take(limit).map((r) {
+      final text = r.text.trim();
+      return Snippet(
+        recordingId: r.id ?? 0,
+        title: r.title,
+        recordedAt: r.recordedAt,
+        text: text.length <= 800 ? text : '${text.substring(0, 800)}…',
+        fullText: text,
+        score: 0,
+      );
+    }).toList();
   }
 
   /// 找关键词在原文中的位置，截取关键词周围的一段（让发给模型的片段更聚焦）

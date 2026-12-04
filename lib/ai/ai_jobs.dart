@@ -15,6 +15,7 @@ import '../data/recording.dart';
 import '../data/recording_repository.dart';
 import 'ai_client.dart';
 import 'ai_qa_service.dart';
+import 'local_keywords.dart';
 import 'local_search.dart';
 import '../data/relay_service.dart';
 
@@ -48,15 +49,21 @@ class AskJobCenter extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // ② 只把问题发给模型，拿检索关键词
-      final query = await _qa.extractQuery(q);
-
-      // ③ 本地搜（不上传）
+      // ② 本地拆检索条件（不花额度），再本地检索。
+      //    以前这一步要发一次模型请求，服务器按请求计次，一次提问扣两次；
+      //    拆词不需要理解语义，搬到手机上以后一次提问只发一次请求、只扣一次。
       final all = await _repo.allTranscribed();
-      final snippets = LocalSearch.search(all, query);
+      final query = LocalKeywords.build(q, all);
+      var snippets = LocalSearch.search(all, query);
+
+      // 问题里一个实词都提不出来（「上次聊的那个事」这种）：
+      // 退化为最近几条，让模型自己挑，仍然只发一次请求。
+      if (snippets.isEmpty && query.keywords.isEmpty) {
+        snippets = LocalSearch.recent(all);
+      }
 
       if (snippets.isEmpty) {
-        // 本地没匹配到任何原文 → 不再提交第二次 LLM，不扣次数
+        // 本地确实没有可用的原文 → 不再提交模型，不扣次数
         await _saveHistory(q, 'No matching notes found', notFound: true);
         result = const AskResult(
           answer: 'No matching notes found',
@@ -68,7 +75,7 @@ class AskJobCenter extends ChangeNotifier {
         return;
       }
 
-      // ④ 只把问题 + 这几段发给模型
+      // ③ 只把问题 + 这几段发给模型
       final answer = await _qa.answerWithSnippets(q, snippets);
       await _saveHistory(q, answer.answer, notFound: answer.notFound);
       // 服务器已计一次用量，立刻重拉额度
