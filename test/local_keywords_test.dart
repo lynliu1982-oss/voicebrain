@@ -56,6 +56,26 @@ void main() {
     expect(q.keywords, isEmpty);
   });
 
+  test('原文里有标点、空格，也能命中', () {
+    final corpus = [rec(1, '预算 ， 先按三十万走 。')];
+    final q = LocalKeywords.build('预算多少', corpus);
+    expect(LocalSearch.search(corpus, q), isNotEmpty);
+  });
+
+  test('近义词能对上：问预算，笔记里写费用', () {
+    final corpus = [rec(1, '这批货费用压到十二块。')];
+    final q = LocalKeywords.build('预算压到多少', corpus);
+    expect(q.keywords.any((k) => k == '费用'), isTrue);
+    expect(LocalSearch.search(corpus, q), isNotEmpty);
+  });
+
+  test('三字词错一个字也算命中', () {
+    final corpus = [rec(1, '交货期定在下个月初。')];
+    final q = LocalKeywords.build('交货其怎么说的', corpus);
+    final hits = LocalSearch.search(corpus, q);
+    expect(hits, isNotEmpty);
+  });
+
   test('权重：长词高于短词，常见词权重被压低', () {
     final corpus = [
       rec(1, '今天今天今天 交货期 交货期 交货期 报价'),

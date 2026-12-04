@@ -69,10 +69,11 @@ class LocalKeywords {
       return SearchQuery(timeHint: (hint ?? '').isEmpty ? null : hint);
     }
 
-    // 把全部转录稿拼成一个大串统计词频。
+    // 把全部转录稿压平后拼成一个大串统计词频。
+    // 压平 = 去掉空格和标点，这样笔记里写「预算，多少」也能对上「预算」。
     // 几百条录音、几 MB 文本，本地 indexOf 足够快，不需要建倒排。
     final haystack = corpus
-        .map((r) => r.text.toLowerCase())
+        .map((r) => LocalSearch.normalizeText(r.text))
         .where((t) => t.isNotEmpty)
         .join('\n');
     if (haystack.isEmpty) {
@@ -84,9 +85,20 @@ class LocalKeywords {
     // 「报价压」这种带残留虚词的长串在笔记里根本不存在，先做去重会把它
     // 当成更长的词，把真正存在的「报价」挤掉。
     final counts = <String, int>{};
+    final isSynonym = <String>{};
     for (final c in candidates) {
-      final hit = _count(haystack, c.toLowerCase());
+      final hit = _count(haystack, LocalSearch.normalizeText(c));
       if (hit > 0) counts[c] = hit;
+      // 近义词：问题说「预算」、笔记里写「费用」，也要能对上。
+      // 只认手工定的同义组，不让模型自由联想（否则「预算」会被扯到「价格」这种宽泛词）。
+      for (final s in _synonymsOf(c)) {
+        if (s == c) continue;
+        final sc = _count(haystack, LocalSearch.normalizeText(s));
+        if (sc > 0 && !counts.containsKey(s)) {
+          counts[s] = sc;
+          isSynonym.add(s);
+        }
+      }
     }
 
     final kept = <String>[];
@@ -97,7 +109,9 @@ class LocalKeywords {
     for (final c in alive) {
       if (kept.any((k) => k.contains(c))) continue;
       kept.add(c);
-      weights[c] = _weight(c.length, counts[c]!);
+      final base = _weight(c.length, counts[c]!);
+      // 同义词只是「换个说法」，比问题原词低一档
+      weights[c] = isSynonym.contains(c) ? base * 0.8 : base;
     }
 
     return SearchQuery(
@@ -105,6 +119,31 @@ class LocalKeywords {
       timeHint: (hint ?? '').isEmpty ? null : hint,
       weights: weights,
     );
+  }
+
+  /// 手工维护的同义词组：组内任意一个词命中，整组都参与检索。
+  ///
+  /// 只收「同一件事的不同叫法」，不收上位词（不把「价格」「多少钱」放进预算组，
+  /// 否则会把一堆不相关的笔记顶上来）。要加词直接改这里，随时可审。
+  static const _synonymGroups = <List<String>>[
+    ['预算', '费用', '报价', '成本', '开销', '开支'],
+    ['交货', '交付', '到货', '发货', '送货', '出货'],
+    ['客户', '甲方', '客人', '对方'],
+    ['合同', '协议', '合约'],
+    ['工资', '薪水', '薪资', '薪酬'],
+    ['付款', '结账', '结算', '打款', '转账'],
+    ['库存', '存货', '备货'],
+    ['利润', '毛利', '净利'],
+    ['退货', '退单'],
+    ['销量', '销售额', '营业额'],
+    ['会议', '开会', '例会'],
+  ];
+
+  static List<String> _synonymsOf(String word) {
+    for (final g in _synonymGroups) {
+      if (g.contains(word)) return g;
+    }
+    return const [];
   }
 
   /// 权重 = 长度因子 × 稀有因子。

@@ -105,13 +105,42 @@ class LocalSearch {
       '"\'\u201C\u201D\u2018\u2019\u300C\u300D\u300E\u300F'
       '\u3010\u3011\uFF08\uFF09()\\[\\]<>《》〈〉,.\u3002\\s';
 
+  /// 压成「只留字」的形式：去掉所有空白和标点，全角转半角，英文转小写。
+  ///
+  /// 用户要求：原文里有空格、标点、换行，也应该算命中。
+  /// 比对前两边都压一遍，就不会因为一个逗号或空格匹配不上。
+  static String normalizeText(String s) {
+    final buf = StringBuffer();
+    for (final rune in s.runes) {
+      if (rune >= 0xFF01 && rune <= 0xFF5E) {
+        // 全角 ASCII → 半角
+        buf.write(String.fromCharCode(rune - 0xFEE0));
+        continue;
+      }
+      if (_isWordRune(rune)) {
+        buf.write(String.fromCharCode(rune));
+      }
+      // 标点、空白、符号一律丢掉
+    }
+    return buf.toString().toLowerCase();
+  }
+
+  /// 只保留中文、字母、数字。
+  static bool _isWordRune(int r) =>
+      (r >= 0x4E00 && r <= 0x9FFF) || // 中文
+      (r >= 0x3400 && r <= 0x4DBF) || // 中文扩展 A
+      (r >= 0x30 && r <= 0x39) || // 0-9
+      (r >= 0x61 && r <= 0x7A) || // a-z
+      (r >= 0x41 && r <= 0x5A) || // A-Z
+      (r >= 0xFF10 && r <= 0xFF19); // 全角数字（前面已转半角，留作兜底）
+
   /// 在 [recordings] 里按 [query] 找相关片段，返回最相关的前 [limit] 条。
   ///
-  /// 打分规则（简单但够用）：
-  /// - 命中关键词：每个 +10
-  /// - 命中人物：每个 +8
-  /// - 命中时间提示：+5（时间匹配按年月日的模糊匹配）
-  /// - 关键词命中越靠前、出现次数越多，分数越高
+  /// 打分规则：
+  /// - 关键词原样命中：每个 +10（多次出现再加分）
+  /// - 关键词模糊命中（3 字以上允许错 1 个字，覆盖错别字/语音同音字）：+6
+  /// - 命中人物：+8
+  /// - 命中时间提示：+5
   static List<Snippet> search(
     List<Recording> recordings,
     SearchQuery query, {
@@ -137,25 +166,31 @@ class LocalSearch {
       final text = r.text.trim();
       if (text.isEmpty) continue;
 
-      final lower = text.toLowerCase();
+      // 比对用压平后的文本；原文只用来截取片段给模型看。
+      final flat = normalizeText(text);
       double score = 0;
       String? bestKeyword;
 
       // 关键词
       for (final kw in keywords) {
-        final k = kw.toLowerCase();
-        final hits = _countOccurrences(lower, k);
+        final k = normalizeText(kw);
+        if (k.isEmpty) continue;
+        final hits = _countOccurrences(flat, k);
+        final w = query.weightOf(kw);
         if (hits > 0) {
-          final w = query.weightOf(kw);
           score += (10 + (hits - 1) * 3) * w; // 多次出现加分，权重放大
+          bestKeyword ??= kw;
+        } else if (_hasFuzzy(flat, k)) {
+          // 错一个字也算命中：错别字、语音转文字的同音字都走这条
+          score += 6 * w;
           bestKeyword ??= kw;
         }
       }
 
       // 人物
       for (final p in people) {
-        final k = p.toLowerCase();
-        if (lower.contains(k)) {
+        final k = normalizeText(p);
+        if (k.isNotEmpty && flat.contains(k)) {
           score += 8;
           bestKeyword ??= p;
         }
@@ -219,6 +254,26 @@ class LocalSearch {
     final head = start > 0 ? '…' : '';
     final tail = end < text.length ? '…' : '';
     return '$head${text.substring(start, end)}$tail';
+  }
+
+  /// 3 字及以上的词，允许错 1 个字也算命中。
+  ///
+  /// 覆盖两类常见情况：打字/转写错别字、语音识别出的同音字（「预算」记成「予算」）。
+  /// 2 字词不做，容错太容易误伤。
+  static bool _hasFuzzy(String hay, String kw) {
+    if (kw.length < 3 || hay.length < kw.length) return false;
+    final limit = hay.length - kw.length;
+    for (var i = 0; i <= limit; i++) {
+      var diff = 0;
+      for (var j = 0; j < kw.length; j++) {
+        if (hay.codeUnitAt(i + j) != kw.codeUnitAt(j)) {
+          diff++;
+          if (diff > 1) break;
+        }
+      }
+      if (diff <= 1) return true;
+    }
+    return false;
   }
 
   static int _countOccurrences(String haystack, String needle) {
