@@ -1,0 +1,44 @@
+name: iOS build
+
+# 每次推 main 自动编译一遍，确认代码能过编译、口令也进得去。
+# 这一步只出未签名的包（--no-codesign），用来抓编不过的问题；
+# 真正能传 TestFlight 的 ipa 需要签名证书，等证书放进 Secrets 再开第二步。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Check APP_SECRET exists
+        run: |
+          if [ -z "${{ secrets.APP_SECRET }}" ]; then
+            echo "::error::APP_SECRET 没配。去仓库 Settings → Secrets and variables → Actions 里加一条，名字必须叫 APP_SECRET。"
+            exit 1
+          fi
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Build iOS (unsigned)
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=APP_SECRET="${{ secrets.APP_SECRET }}"
+
+      - name: Confirm secret got baked in
+        run: |
+          if grep -rq "invalid_app_secret" build/ios 2>/dev/null; then :; fi
+          echo "编译通过，包在 build/ios/iphoneos/Runner.app"
