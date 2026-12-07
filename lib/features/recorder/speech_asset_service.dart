@@ -80,7 +80,7 @@ class SpeechAssetService extends ChangeNotifier {
       locale = await bridge.pickLocale();
     } catch (e) {
       _phase = SpeechAssetPhase.failed;
-      _detail = '这台设备的语言不在苹果支持列表里';
+      _detail = 'This device language is not supported by Apple speech';
       notifyListeners();
       return;
     }
@@ -103,7 +103,7 @@ class SpeechAssetService extends ChangeNotifier {
       _fraction = 1;
     } else {
       _phase = SpeechAssetPhase.failed;
-      _detail = '离线语音识别包没有下载成功，检查网络后再试';
+      _detail = 'The offline speech pack was not downloaded. Check your connection and retry.';
     }
     notifyListeners();
   }
@@ -128,7 +128,7 @@ class SpeechAssetService extends ChangeNotifier {
         break;
       case 'failed':
         _phase = SpeechAssetPhase.failed;
-        _detail = '离线语音识别包下载失败，检查网络后再试';
+        _detail = 'Offline speech pack download failed. Check your connection and retry.';
         break;
       default:
         return;
@@ -218,14 +218,14 @@ class _AssetDownloadDialogState extends State<_AssetDownloadDialog> {
     final pct = (_svc.fraction * 100).clamp(0, 100).toStringAsFixed(0);
 
     return AlertDialog(
-      title: Text(failed ? '下载没成功' : '离线语音识别包正在下载'),
+      title: Text(failed ? 'Download failed' : 'Downloading offline speech pack'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (failed)
             Text(_svc.detail.isEmpty
-                ? '检查网络后再试一次'
+                ? 'Check your connection and try again'
                 : _svc.detail)
           else ...[
             LinearProgressIndicator(
@@ -237,7 +237,7 @@ class _AssetDownloadDialogState extends State<_AssetDownloadDialog> {
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
             Text(
-              '只需下载一次，装好后识别全程在本机进行，不用联网。',
+              'Download once. After that, all recognition runs on this device with no network.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -250,11 +250,11 @@ class _AssetDownloadDialogState extends State<_AssetDownloadDialog> {
                   _popped = true;
                   Navigator.of(context).pop(false);
                 },
-                child: const Text('取消'),
+                child: const Text('Cancel'),
               ),
               TextButton(
                 onPressed: () => _svc.retry(),
-                child: const Text('重试'),
+                child: const Text('Retry'),
               ),
             ]
           : [
@@ -263,7 +263,7 @@ class _AssetDownloadDialogState extends State<_AssetDownloadDialog> {
                   _popped = true;
                   Navigator.of(context).pop(false);
                 },
-                child: const Text('稍后再说'),
+                child: const Text('Later'),
               ),
             ],
     );

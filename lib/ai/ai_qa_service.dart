@@ -80,7 +80,7 @@ Strict rules:
    - cite only the snippets you actually used.
 4. Never write a guess without support from the notes; if the material is not enough, say so plainly and state what is missing.
 5. Never invent indices; only use the indices given by me.
-6. Answer in the same language the user used in the question: a Chinese question gets a Chinese answer, an English question gets an English answer, and so on. Quote snippets exactly as they appear, never translate them inside the quotes.
+6. Answer in the language of the user's question, never in the language of this prompt. This prompt happens to be written in English, but do not let that decide the answer language: a Chinese question gets an answer in Chinese, a Japanese question in Japanese, an English question in English. Quote snippets exactly as they appear, never translate them inside the quotes.
 7. Keep it short and direct, with no filler such as "Based on the provided material".
 ''';
 

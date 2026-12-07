@@ -81,7 +81,7 @@ class NativeAudioSlicer {
   Future<String> slice(String sourcePath, SlicePlan plan) async {
     final extractor = _extractor;
     if (extractor == null) {
-      throw const SliceUnavailable('原生截取能力未接入');
+      throw const SliceUnavailable('Native trimming is not wired up');
     }
 
     final dir = await _dir();

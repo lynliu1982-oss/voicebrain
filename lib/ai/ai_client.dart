@@ -129,17 +129,17 @@ class AiClient {
       if (resp.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
         if (decoded is! Map<String, dynamic>) {
-          throw const AiException(AiErrorKind.badResponse, '返回格式异常');
+          throw const AiException(AiErrorKind.badResponse, 'Unexpected response format');
         }
         final choices = decoded['choices'];
         if (choices is! List || choices.isEmpty) {
-          throw const AiException(AiErrorKind.badResponse, '没有返回内容');
+          throw const AiException(AiErrorKind.badResponse, 'Empty response');
         }
         final first = choices.first;
         final message = first is Map ? first['message'] : null;
         final content = message is Map ? message['content'] : null;
         if (content is! String || content.trim().isEmpty) {
-          throw const AiException(AiErrorKind.badResponse, '返回内容是空的');
+          throw const AiException(AiErrorKind.badResponse, 'Response content is empty');
         }
         final reasoning =
             message is Map ? (message['reasoning_content'] as String? ?? '') : '';
@@ -166,9 +166,9 @@ class AiClient {
         elapsedMs: sw.elapsedMilliseconds,
         ok: false,
         status: -1,
-        error: '请求超时（${AiConfig.timeout.inSeconds} 秒）',
+        error: 'Request timed out after ${AiConfig.timeout.inSeconds}s',
       );
-      throw const AiException(AiErrorKind.timeout, '等待时间过长，请检查网络后重试');
+      throw const AiException(AiErrorKind.timeout, 'Request timed out. Check your network and try again');
     } on AiException catch (e) {
       sw.stop();
       _logCall(
@@ -182,7 +182,7 @@ class AiClient {
       rethrow;
     } catch (e) {
       sw.stop();
-      debugPrint('AI 请求异常: $e');
+      debugPrint('AI request error: $e');
       _logCall(
         tag: tag,
         messages: messages,
@@ -191,7 +191,7 @@ class AiClient {
         status: status,
         error: '$e',
       );
-      throw const AiException(AiErrorKind.network, '网络连接失败，请检查网络');
+      throw const AiException(AiErrorKind.network, 'Network error. Check your connection');
     }
   }
 
@@ -288,7 +288,7 @@ class AiClient {
             }
           }
         } catch (e) {
-          debugPrint('调试页解析响应失败: $e');
+          debugPrint('Debug page could not parse the response: $e');
         }
       }
 
@@ -316,11 +316,11 @@ class AiClient {
         elapsedMs: sw.elapsedMilliseconds,
         ok: false,
         status: -1,
-        error: '请求超时（${AiConfig.timeout.inSeconds} 秒）',
+        error: 'Request timed out after ${AiConfig.timeout.inSeconds}s',
       );
       return AiRawResponse(
         statusCode: -1,
-        rawJson: '请求超时（${AiConfig.timeout.inSeconds} 秒）',
+        rawJson: 'Request timed out after ${AiConfig.timeout.inSeconds}s',
         elapsedMs: sw.elapsedMilliseconds,
       );
     } catch (e) {
@@ -335,7 +335,7 @@ class AiClient {
       );
       return AiRawResponse(
         statusCode: -1,
-        rawJson: '网络异常：$e',
+        rawJson: 'Network error: $e',
         elapsedMs: sw.elapsedMilliseconds,
       );
     }
@@ -347,8 +347,8 @@ class AiClient {
     if (!kDevTools || statusCode != 403 || auth == null) return '';
     final bearer = auth['Authorization'] ?? '';
     final key = bearer.startsWith('Bearer ') ? bearer.substring(7) : bearer;
-    return '\n\n— 本次设备钥匙 —\n'
-        '钥匙前 8 位：${DeviceKeyService.mask(key)}';
+    return '\n\n— device key used for this call —\n'
+        'first 8 chars: ${DeviceKeyService.mask(key)}';
   }
 
   AiException _httpError(int statusCode, [String rawBody = '']) {
@@ -379,21 +379,21 @@ class AiClient {
       case 401:
       case 403:
         return const AiException(
-            AiErrorKind.auth, 'AI 服务暂时无法使用（密钥无效），请稍后再试');
+            AiErrorKind.auth, 'AI service unavailable (invalid key). Try again later.');
       case 402:
-        return const AiException(AiErrorKind.auth, 'AI 服务额度不足，暂时无法使用');
+        return const AiException(AiErrorKind.auth, 'AI quota used up. Try again later.');
       case 429:
-        return const AiException(AiErrorKind.rateLimit, '请求太频繁，请等几秒再试');
+        return const AiException(AiErrorKind.rateLimit, 'Too many requests. Wait a few seconds and retry.');
       case 400:
         return const AiException(
-            AiErrorKind.badResponse, '请求内容有问题，请换个问法再试');
+            AiErrorKind.badResponse, 'The request was rejected. Try asking in a different way.');
       default:
         if (statusCode >= 500) {
           return const AiException(
-              AiErrorKind.network, 'AI 服务暂时繁忙，请稍后再试');
+              AiErrorKind.network, 'AI service is busy. Try again later.');
         }
         return AiException(
-            AiErrorKind.unknown, 'AI 请求失败（错误码 $statusCode）');
+            AiErrorKind.unknown, 'AI request failed (code $statusCode)');
     }
   }
 

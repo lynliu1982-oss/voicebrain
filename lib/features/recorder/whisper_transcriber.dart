@@ -111,7 +111,7 @@ class WhisperTranscriber implements TranscriberEngine {
     if (!file.existsSync()) {
       throw const TranscriberException(
         TranscribeFailure.badAudioFile,
-        detail: '音频文件不存在',
+        detail: 'Audio file not found',
       );
     }
 
@@ -139,7 +139,7 @@ class WhisperTranscriber implements TranscriberEngine {
       if (text.isEmpty) {
         throw const TranscriberException(
           TranscribeFailure.emptyResult,
-          detail: 'whisper 返回空文本',
+          detail: 'Whisper returned no text',
           retryable: false,
         );
       }

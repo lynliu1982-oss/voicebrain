@@ -345,7 +345,7 @@ class AppDatabase {
   /// 老库里的中文默认标签改成英文（工作→Work、生活→Life）。
   /// 录音自带的标签串一起替换，用户自己加过的标签不动。
   Future<void> _migrateDefaultTagsToEnglish(Database db) async {
-    const pairs = {'工作': 'Work', '生活': 'Life'};
+    const pairs = {'Work': 'Work', 'Life': 'Life'};
     for (final e in pairs.entries) {
       final oldRows = await db.query(
         tableTagDefs,

@@ -260,7 +260,7 @@ class RecordingController extends ChangeNotifier {
       try {
         await _bridge.start(path: path, locale: locale);
       } catch (e) {
-        _log('苹果识别启动失败：$e');
+        _log('Could not start Apple speech: $e');
         await _restartPlainRecorder(fallbackFrom: name);
         return;
       }
@@ -274,7 +274,7 @@ class RecordingController extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       // 这一步失败发生在「还没停普通录音」之前，普通录音仍在正常写文件，不打断
-      _log('苹果识别启动失败：$e');
+      _log('Could not start Apple speech: $e');
     }
   }
 
@@ -309,7 +309,7 @@ class RecordingController extends ChangeNotifier {
         path: newPath,
       );
     } catch (e) {
-      _log('切回普通录音也失败：$e');
+      _log('Switching back to plain recording failed: $e');
       return;
     }
 
@@ -345,7 +345,7 @@ class RecordingController extends ChangeNotifier {
         await _recorder.pause();
       }
     } catch (e) {
-      debugPrint('暂停失败: $e');
+      debugPrint('Pause failed: $e');
       _setState(RecorderState.recording);
       return;
     }
@@ -371,7 +371,7 @@ class RecordingController extends ChangeNotifier {
         await _recorder.resume();
       }
     } catch (e) {
-      debugPrint('继续录音失败: $e');
+      debugPrint('Resume failed: $e');
       return false;
     }
     _segmentStart = DateTime.now();
@@ -409,7 +409,7 @@ class RecordingController extends ChangeNotifier {
         await _recorder.stop();
       }
     } catch (e) {
-      debugPrint('停止录音失败: $e');
+      debugPrint('Stop failed: $e');
     }
 
     await _textSub?.cancel();

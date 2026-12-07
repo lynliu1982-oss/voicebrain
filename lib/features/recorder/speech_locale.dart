@@ -40,7 +40,7 @@ class SpeechLocaleStore {
 
   /// 当前选择的可读标签。
   static String label(String? localeId) =>
-      localeId == null ? '跟系统 / System' : displayName(localeId, localeId);
+      localeId == null ? 'System' : displayName(localeId, localeId);
 
   /// 首页角标用的短标签：跟系统显示 System，固定语言显示语言代码。
   static String shortLabel(String? localeId) {
@@ -67,14 +67,14 @@ class SpeechLocaleStore {
     }
 
     // 中文变体按实际叫法区分
-    if (lang == 'yue') return '粤语（Cantonese）';
-    if (lang == 'wuu') return '吴语（Wu）';
+    if (lang == 'yue') return 'Cantonese';
+    if (lang == 'wuu') return 'Wu';
     if (lang == 'zh') {
-      if (region == 'TW') return '中文（台湾）';
-      if (region == 'HK') return '中文（香港）';
-      if (region == 'MO') return '中文（澳门）';
-      if (script == 'hant') return '中文（繁体）';
-      return '中文（普通话）';
+      if (region == 'TW') return 'Chinese (Taiwan)';
+      if (region == 'HK') return 'Chinese (Hong Kong)';
+      if (region == 'MO') return 'Chinese (Macau)';
+      if (script == 'hant') return 'Chinese (Traditional)';
+      return 'Chinese (Mandarin)';
     }
 
     final langName = _languageNames[lang] ?? lang.toUpperCase();
@@ -281,7 +281,7 @@ class SpeechLocaleStore {
   /// 语言代码的可读名称（尽量用本地写法，取不到就显示原始标签）。
   static String displayName(String localeId, String raw) {
     const known = <String, String>{
-      'zh': '中文 / Chinese',
+      'zh': 'Chinese',
       'en': 'English',
       'ja': '日本語',
       'ko': '한국어',
@@ -315,8 +315,8 @@ class SpeechLocaleStore {
       'hr': 'Hrvatski',
       'sr': 'Српски',
       'bg': 'Български',
-      'yue': '粵語',
-      'wuu': '上海话',
+      'yue': 'Cantonese',
+      'wuu': 'Shanghainese',
     };
     final lang = localeId.replaceAll('_', '-').split('-').first.toLowerCase();
     final name = known[lang];

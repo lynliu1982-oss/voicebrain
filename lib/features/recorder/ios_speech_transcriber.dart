@@ -125,7 +125,7 @@ class SFSpeechTranscriber implements TranscriberEngine {
     if (!Platform.isIOS) {
       throw const TranscriberException(
         TranscribeFailure.unknown,
-        detail: '非 iOS 平台',
+        detail: 'Not an iOS platform',
         retryable: false,
       );
     }
@@ -135,13 +135,13 @@ class SFSpeechTranscriber implements TranscriberEngine {
     if (!await file.exists()) {
       throw TranscriberException(
         TranscribeFailure.badAudioFile,
-        detail: '文件不存在: $audioPath',
+        detail: 'File not found: $audioPath',
       );
     }
     if (await file.length() == 0) {
       throw TranscriberException(
         TranscribeFailure.badAudioFile,
-        detail: '文件为 0 字节: $audioPath',
+        detail: 'File is 0 bytes: $audioPath',
       );
     }
 
@@ -232,7 +232,7 @@ class SFSpeechTranscriber implements TranscriberEngine {
       if (best.isEmpty) {
         throw const TranscriberException(
           TranscribeFailure.emptyResult,
-          detail: '有结果但文本为空',
+          detail: 'Recognition returned no text',
         );
       }
 
@@ -351,7 +351,7 @@ class SFSpeechTranscriber implements TranscriberEngine {
         detail: s,
       );
     }
-    debugPrint('iOS 识别未分类错误: $e');
+    debugPrint('Unclassified iOS speech error: $e');
     return TranscriberException(
       TranscribeFailure.unknown,
       detail: s,

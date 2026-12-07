@@ -160,7 +160,7 @@ class _RecordingPageState extends State<RecordingPage> {
 
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      debugPrint('记录 #$id 已保存，状态=${status.dbValue}');
+      debugPrint('Note #$id saved, status=${status.dbValue}');
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -221,10 +221,10 @@ class _RecordingPageState extends State<RecordingPage> {
       await NativeAudioSlicer.instance.cleanup(slicePaths);
     } on TranscriberException catch (e) {
       warn = e.message;
-      debugPrint('转写失败: $e');
+      debugPrint('Transcription failed: $e');
     } catch (e) {
       warn = TranscribeFailure.unknown.userMessage;
-      debugPrint('转写异常: $e');
+      debugPrint('Transcription error: $e');
     } finally {
       await engine.dispose();
       if (mounted) setState(() => _sttProgress = null);
@@ -244,7 +244,7 @@ class _RecordingPageState extends State<RecordingPage> {
       final d = await player.setFilePath(path);
       return d?.inSeconds;
     } catch (e) {
-      debugPrint('读取音频时长失败（改为整段识别）: $e');
+      debugPrint('Could not read audio duration (falling back to full-length pass): $e');
       return null;
     } finally {
       try {
