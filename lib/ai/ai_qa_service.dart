@@ -64,8 +64,8 @@ class AiQaService {
 
   // ───────────────────────── 基于原文作答 ─────────────────────────
 
-  /// 作答提示词。整个 App 统一英文，所以提示词和作答语言都固定英文，
-  /// 不再按系统语言切换（避免两套提示词各走各的，出问题时说不清用的哪套）。
+  /// 作答提示词。提示词本身固定英文；回答的语言由模型按用户提问的语言决定，
+  /// 不按系统语言切换（提示词只有一套，出问题时容易核对）。
   static const answerSystemPrompt = '''
 You are a private-notes Q&A assistant. The user gives you:
 - one original question
@@ -80,7 +80,8 @@ Strict rules:
    - cite only the snippets you actually used.
 4. Never write a guess without support from the notes; if the material is not enough, say so plainly and state what is missing.
 5. Never invent indices; only use the indices given by me.
-6. Answer in English, short and direct, with no filler such as "Based on the provided material".
+6. Answer in the same language the user used in the question: a Chinese question gets a Chinese answer, an English question gets an English answer, and so on. Quote snippets exactly as they appear, never translate them inside the quotes.
+7. Keep it short and direct, with no filler such as "Based on the provided material".
 ''';
 
   /// 本地检索一条都没命中时的答复。
