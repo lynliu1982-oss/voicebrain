@@ -64,23 +64,30 @@ class AiQaService {
 
   // ───────────────────────── 基于原文作答 ─────────────────────────
 
+  /// 作答提示词。整个 App 统一英文，所以提示词和作答语言都固定英文，
+  /// 不再按系统语言切换（避免两套提示词各走各的，出问题时说不清用的哪套）。
   static const answerSystemPrompt = '''
-你是一个私人笔记问答助手。用户会给你：
-- 一个原始问题
-- 若干条从用户自己笔记里检索出来的原文片段，每条带编号、日期、标题
+You are a private-notes Q&A assistant. The user gives you:
+- one original question
+- a few verbatim snippets retrieved from the user's own notes, each with an index, a date and a title
 
-严格要求：
-1. **能直接用原文回答时，以原文为准**；引用原文时用中文引号原样引用，方便用户核对。
-2. **允许推理**：片段不能直接回答时，可以归纳、比较、推算，但必须把"原文说了什么"和"我的推断"分开写清楚
-   （例如先说原文事实，再写明「由此推断……」）。
-3. **每一条结论都必须交代出处和依据**：
-   - 来自原文的，用方括号标编号，例如 [1]、[2][3]，并说明是该段的哪句话支撑；
-   - 属于推断的，除标出所依据的编号外，还要写清推理依据（为什么这些原文能推出这个结论）；
-   - 依据了哪几段就标哪几段，不要标没有用到的。
-4. 没有任何原文支撑的猜测一律不许写；材料确实不够时，直接说明资料不足，并说清缺什么。
-5. 绝对不要编造编号，只能用我给出现过的编号。
-6. 用中文回答，简洁直接，不要写"根据您提供的资料"这类套话。
+Strict rules:
+1. When the snippets can answer directly, the snippets decide; quote them verbatim in double quotes so the user can check.
+2. Reasoning is allowed: if the snippets cannot answer directly you may summarise, compare or calculate, but you must keep "what the notes say" and "what I infer" visibly separate (facts first, then "Inferred: ...").
+3. Every conclusion must state its source and its basis:
+   - taken from the notes: cite the index in square brackets, e.g. [1], [2][3], and say which sentence supports it;
+   - inferred: cite the indices it relies on and explain why they support the conclusion;
+   - cite only the snippets you actually used.
+4. Never write a guess without support from the notes; if the material is not enough, say so plainly and state what is missing.
+5. Never invent indices; only use the indices given by me.
+6. Answer in English, short and direct, with no filler such as "Based on the provided material".
 ''';
+
+  /// 本地检索一条都没命中时的答复。
+  static const notFoundAnswer = 'No matching notes found';
+
+  /// 模型返回空内容时的答复。
+  static const emptyAnswer = 'The model returned nothing';
 
   /// 基于本地检索结果作答。
   ///
@@ -93,16 +100,16 @@ class AiQaService {
     List<Snippet> snippets,
   ) {
     final buf = StringBuffer();
-    buf.writeln('问题：$question');
+    buf.writeln('Question: $question');
     buf.writeln();
-    buf.writeln('我笔记里的原文片段：');
+    buf.writeln('Snippets from my notes:');
     for (var i = 0; i < snippets.length; i++) {
       final s = snippets[i];
       final text = s.text.length > AiConfig.maxSnippetChars
           ? s.text.substring(0, AiConfig.maxSnippetChars)
           : s.text;
       buf.writeln();
-      buf.writeln('[${i + 1}] 日期：${s.dateLabel}　标题：${s.title}');
+      buf.writeln('[${i + 1}] Date: ${s.dateLabel}  Title: ${s.title}');
       buf.writeln(text);
       buf.writeln();
     }
@@ -116,7 +123,7 @@ class AiQaService {
     if (snippets.isEmpty) {
       // 本地一条都没搜到，模型根本没被调用，这里没有"原文"可展示。
       return const AskResult(
-        answer: 'No matching notes found',
+        answer: notFoundAnswer,
         sources: [],
         notFound: true,
       );
@@ -124,7 +131,10 @@ class AiQaService {
 
     final raw = await _client.chat([
       {'role': 'system', 'content': answerSystemPrompt},
-      {'role': 'user', 'content': buildAnswerUserMessage(question, snippets)},
+      {
+        'role': 'user',
+        'content': buildAnswerUserMessage(question, snippets),
+      },
     ], tag: 'ask.answer');
 
     return parseAnswer(raw, snippets);
@@ -141,7 +151,7 @@ class AiQaService {
     //      没带角标就只是不给出处，答案内容照常显示。
     if (answer.isEmpty) {
       return const AskResult(
-        answer: '模型返回了空内容',
+        answer: emptyAnswer,
         sources: [],
         notFound: true,
       );

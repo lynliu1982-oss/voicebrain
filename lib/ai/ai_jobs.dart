@@ -58,9 +58,10 @@ class AskJobCenter extends ChangeNotifier {
 
       if (snippets.isEmpty) {
         // 本地一条都没命中 → 明确告诉用户没找到，不提交模型、不扣次数
-        await _saveHistory(q, 'No matching notes found', notFound: true);
+        await _saveHistory(
+            q, AiQaService.notFoundAnswer, notFound: true);
         result = const AskResult(
-          answer: 'No matching notes found',
+          answer: AiQaService.notFoundAnswer,
           sources: [],
           notFound: true,
         );
