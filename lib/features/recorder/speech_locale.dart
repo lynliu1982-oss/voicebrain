@@ -1,53 +1,18 @@
-/// 识别语言偏好：默认跟系统，也可固定成苹果支持列表里的任意语言。
+/// 识别语言：固定跟随系统语言。
 ///
-/// 为什么需要：识别语言原来直接拿 `Platform.localeName` 去匹配，
-/// 系统语言改成英文后（尤其地区还在中国，读到 `en_CN`）会匹配失败，
-/// 转写静默不工作。这里让用户能显式固定识别语言。
+/// 以前有个手动选语言的入口，实际没人能改对——列表是苹果给的识别能力清单，
+/// 选完还常与实际不符。现在只跟系统走：系统用什么语言，就用那个语言识别。
 library;
 
 import 'dart:io' show Platform;
-
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'speech_analyzer_transcriber.dart' show SpeechAnalyzerBridge;
 
 class SpeechLocaleStore {
   SpeechLocaleStore._();
 
-  static const _key = 'speech_locale_id';
-
-  /// 最近一次读到的值：null = 跟系统；否则是固定的语言标签（如 zh_CN）。
-  static String? current;
-
-  static Future<String?> load() async {
-    final p = await SharedPreferences.getInstance();
-    current = p.getString(_key);
-    return current;
-  }
-
-  static Future<void> save(String? localeId) async {
-    current = localeId;
-    final p = await SharedPreferences.getInstance();
-    if (localeId == null) {
-      await p.remove(_key);
-    } else {
-      await p.setString(_key, localeId);
-    }
-  }
-
-  /// 匹配语言时该用的输入值：固定语言优先，否则交给调用方（系统语言）。
-  static String? forcedLocaleId() => current;
-
-  /// 当前选择的可读标签。
-  static String label(String? localeId) =>
-      localeId == null ? 'System' : displayName(localeId, localeId);
-
-  /// 首页角标用的短标签：跟系统显示 System，固定语言显示语言代码。
-  static String shortLabel(String? localeId) {
-    if (localeId == null) return 'System';
-    final lang = localeId.replaceAll('_', '-').split('-').first;
-    return lang.toUpperCase();
-  }
+  /// 识别语言永远取系统语言（返回 null 表示不固定，交给系统）。
+  static String? forcedLocaleId() => null;
   /// 语言列表的写法：每种语言用它自己的文字。
   ///
   /// 日本語（日本人看得懂）、中文（普通话）、Français（法国人看得懂）；

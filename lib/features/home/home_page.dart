@@ -16,7 +16,6 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
-import '../../app_version.dart';
 import '../../data/recording.dart';
 import '../../data/subscription_service.dart';
 import '../../state/recording_list_model.dart';
@@ -29,7 +28,6 @@ import '../onboarding/mic_badge.dart';
 import '../paywall/ai_gate.dart';
 import '../recorder/recording_page.dart';
 import '../recorder/speech_asset_service.dart';
-import '../settings/recognition_language_page.dart';
 import '../settings/settings_page.dart';
 import '../todo/todo_page.dart';
 import 'hold_to_talk.dart';
@@ -127,14 +125,6 @@ class _HomePageState extends State<HomePage> {
     setState(() => _isPro = s == PlanStatus.pro);
   }
 
-  /// 打开识别语言选择页（仅 iOS 有入口），回来刷新角标
-  Future<void> _openLanguage() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const RecognitionLanguagePage(),
-      ),
-    );
-  }
 
   /// 左上角 logo 暗门：连点 7 下（每下间隔 1.2 秒内）进设置页
   int _logoTaps = 0;
@@ -675,38 +665,6 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-                    if (defaultTargetPlatform == TargetPlatform.iOS) ...[
-                      const SizedBox(height: 6),
-                      GestureDetector(
-                        onTap: _openLanguage,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFCFBF8),
-                            borderRadius: BorderRadius.circular(999),
-                            border:
-                                Border.all(color: const Color(0xFFE6E2D8)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.translate,
-                                  size: 13, color: _muted),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Language',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: _ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

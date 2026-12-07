@@ -209,7 +209,7 @@ class AiDebugService {
     // ══════════ Step 3 · 提交给大模型 ══════════
     final s3Watch = Stopwatch()..start();
     final answerMessages = <Map<String, String>>[
-      {'role': 'system', 'content': AiQaService.answerSystemPrompt()},
+      {'role': 'system', 'content': AiQaService.answerSystemPrompt},
       {
         'role': 'user',
         'content': AiQaService.buildAnswerUserMessage(question, selected),
@@ -238,7 +238,7 @@ class AiDebugService {
         DebugField('请求参数', _formatRequestBody(bodyForDisplay),
             monospace: true),
         DebugField('完整 prompt（system 全文）',
-            AiQaService.answerSystemPrompt(), monospace: true),
+            AiQaService.answerSystemPrompt, monospace: true),
         DebugField('完整 prompt（user 全文）',
             answerMessages[1]['content']!, monospace: true),
       ],
