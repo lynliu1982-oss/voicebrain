@@ -38,7 +38,7 @@ class AnswerSource {
   final int? quoteOffset;
 
   /// 界面上展示的一行出处文案
-  String get label => '$dateLabel 那条录音';
+  String get label => '$dateLabel recording';
 }
 
 /// 一次问答的结果。
@@ -254,7 +254,7 @@ TITLE: <one short title, under 12 words, summarising what this recording is abou
     // 那是模型的活，不该由代码替它拒绝用户。
     if (text.isEmpty) {
       throw const AiException(
-          AiErrorKind.badResponse, '这条录音还没有转写内容');
+          AiErrorKind.badResponse, 'This recording has no transcript yet');
     }
     final clipped = text.length > 20000 ? text.substring(0, 20000) : text;
 
