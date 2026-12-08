@@ -10,7 +10,8 @@
 /// 录音本身不受影响。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 
 import '../../data/audio_store.dart';

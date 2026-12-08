@@ -6,7 +6,8 @@
 /// 中继只做转发，不落库；本机只保存生成结果与调用记录。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AiConsent {

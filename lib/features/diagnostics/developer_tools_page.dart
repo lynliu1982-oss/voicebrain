@@ -5,7 +5,8 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 
 import '../../data/device_key_service.dart';
 import '../../data/subscription_service.dart';

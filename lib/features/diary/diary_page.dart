@@ -5,7 +5,8 @@
 /// 正文折叠只露两行，点卡片任意位置展开，再点收回。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 
 import '../../data/diary_repository.dart';
 import '../paywall/ai_gate.dart';

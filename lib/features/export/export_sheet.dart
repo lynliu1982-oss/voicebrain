@@ -4,7 +4,8 @@
 /// 纯文本 / Word / PDF / 图片。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 
 import '../../data/recording.dart';
 import 'export_service.dart';

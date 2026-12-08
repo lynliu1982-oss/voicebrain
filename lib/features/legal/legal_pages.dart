@@ -5,7 +5,9 @@
 /// 联系方式统一用开发者的邮箱。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/strings.dart';
+import '../../../i18n/ttext.dart';
 
 import '../../ai/ai_config.dart';
 

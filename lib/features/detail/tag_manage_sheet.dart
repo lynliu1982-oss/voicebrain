@@ -8,7 +8,8 @@
 /// 删除标签只是把标签摘掉，**不会删任何录音**。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/ttext.dart';
 
 import '../../data/recording_repository.dart';
 

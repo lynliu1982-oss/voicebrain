@@ -13,7 +13,9 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/strings.dart';
+import '../../../i18n/ttext.dart';
 
 import '../../data/iap_service.dart';
 import '../legal/legal_pages.dart';
@@ -509,7 +511,7 @@ class _PaywallPageState extends State<PaywallPage> {
                             color: Color(0xFF7C837E),
                           ),
                         ),
-                        const TextSpan(
+                        TextSpan(
                           text: '   ',
                           style: TextStyle(fontSize: 15),
                         ),
@@ -521,7 +523,7 @@ class _PaywallPageState extends State<PaywallPage> {
                             color: Color(0xFF9AA09C),
                           ),
                         ),
-                        const TextSpan(
+                        TextSpan(
                           text: '  ',
                           style: TextStyle(fontSize: 9),
                         ),

@@ -9,7 +9,8 @@
 /// 录音、转写、看全文、改标题、导出、手动待办、手动改日记：不经过这里，永远免费。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 
 import '../../data/subscription_service.dart';
 import '../legal/ai_consent.dart';

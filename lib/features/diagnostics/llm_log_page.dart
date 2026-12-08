@@ -5,7 +5,8 @@
 /// 这一页只负责读出来展示。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/app_database.dart';

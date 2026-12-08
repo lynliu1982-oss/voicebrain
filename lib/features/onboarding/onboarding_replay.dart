@@ -5,7 +5,8 @@
 /// 不会重置订阅、试用、录音任何数据。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/strings.dart';
 
 import 'onboarding_page.dart';
 import 'paywall_page.dart';

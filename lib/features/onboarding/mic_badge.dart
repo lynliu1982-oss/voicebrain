@@ -4,7 +4,7 @@
 /// [color] 决定描边、声柱与底色的色相；[appear] 是 0→1 的出现进度（弹入 + 淡入）。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_svg/flutter_svg.dart';
 
 class MicBadge extends StatefulWidget {

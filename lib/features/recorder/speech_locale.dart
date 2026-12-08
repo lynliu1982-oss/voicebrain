@@ -6,13 +6,15 @@ library;
 
 import 'dart:io' show Platform;
 
+import '../../i18n/lang.dart';
 import 'speech_analyzer_transcriber.dart' show SpeechAnalyzerBridge;
 
 class SpeechLocaleStore {
   SpeechLocaleStore._();
 
-  /// 识别语言永远取系统语言（返回 null 表示不固定，交给系统）。
-  static String? forcedLocaleId() => null;
+  /// 识别语言跟着界面语言走：用户自选了语言就用该语言识别，
+  /// 选「跟随系统」时返回 null（交给系统自己定）。
+  static String? forcedLocaleId() => AppLangStore.current.value.speechLocaleId;
   /// 语言列表的写法：每种语言用它自己的文字。
   ///
   /// 日本語（日本人看得懂）、中文（普通话）、Français（法国人看得懂）；

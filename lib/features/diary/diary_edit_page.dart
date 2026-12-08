@@ -1,7 +1,8 @@
 /// 手动改日记：进到这个页面改标题和正文，保存回原卡。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 
 import '../../data/diary_repository.dart';
 

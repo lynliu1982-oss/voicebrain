@@ -4,7 +4,9 @@
 /// 改完的内容会写回数据库，列表页预览、AI 检索都会跟着用新内容。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/strings.dart';
+import '../../../i18n/ttext.dart';
 
 class TranscriptEditorPage extends StatefulWidget {
   const TranscriptEditorPage({
@@ -125,7 +127,7 @@ class _TranscriptEditorPageState extends State<TranscriptEditorPage> {
                       ),
                     ),
                     Text(
-                      '${_ctrl.text.length} chars',
+                      trArgs('{0} chars', [_ctrl.text.length]),
                       style: TextStyle(fontSize: 12, color: scheme.outline),
                     ),
                   ],

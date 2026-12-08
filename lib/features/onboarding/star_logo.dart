@@ -5,7 +5,7 @@
 ///   小星 M33 25 L35.3 30.7 L41 33 L35.3 35.3 L33 41 L30.7 35.3 L25 33 L30.7 30.7 Z
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_svg/flutter_svg.dart';
 
 class StarLogo extends StatelessWidget {

@@ -11,7 +11,8 @@ library;
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../recorder/speech_analyzer_transcriber.dart'

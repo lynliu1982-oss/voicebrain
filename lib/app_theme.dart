@@ -1,7 +1,7 @@
 /// 主题与配色。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 class AppTheme {
   static const seed = Color(0xFF3B6EA5);

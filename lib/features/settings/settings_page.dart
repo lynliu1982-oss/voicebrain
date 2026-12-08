@@ -4,9 +4,11 @@
 /// 测试数据填充、调试开关）。缺陷表行40：界面改为英文。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../../app_version.dart';
+import '../../i18n/strings.dart';
+import '../../i18n/ttext.dart';
 import '../../data/subscription_service.dart';
 import '../../dev_flags.dart';
 import '../diagnostics/ai_debug_page.dart';
@@ -87,7 +89,7 @@ class _SettingsPageState extends State<SettingsPage> {
       _planLabel = switch (status) {
         PlanStatus.pro => 'Subscribed',
         _ when days <= 0 => 'Not subscribed',
-        _ => 'Free trial · $days days left',
+        _ => trArgs('Free trial · {0} days left', [days]),
       };
       _showQuota = status != PlanStatus.free;
       _askLeft = ask;
@@ -122,7 +124,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         _askLeft == null
                             ? 'This week: syncing… '
                                 '(key points + Ask AI + diary share 100)'
-                            : 'This week: $_askLeft AI actions left '
+                            : trArgs('This week: {0} AI actions left', [_askLeft]) + ' '
                                 '(key points + Ask AI + diary share 100)',
                         style:
                             TextStyle(fontSize: 12, color: scheme.outline)),

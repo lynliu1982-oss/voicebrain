@@ -7,7 +7,9 @@
 /// - AI 纪要区：免费用户看得到入口但进不去（第 2 天接）
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/strings.dart';
+import '../../i18n/ttext.dart';
 
 import '../../ai/ai_jobs.dart';
 import '../../ai/ai_qa_service.dart';

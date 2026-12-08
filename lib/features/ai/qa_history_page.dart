@@ -7,7 +7,8 @@
 /// - 想看全的点进去子页面看
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/ttext.dart';
 
 import '../../data/app_database.dart';
 

@@ -14,10 +14,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 
 import '../../data/recording.dart';
 import '../../data/subscription_service.dart';
+import '../../i18n/lang.dart';
+import '../../i18n/strings.dart';
 import '../../state/recording_list_model.dart';
 import '../ai/ai_brain_page.dart';
 import '../detail/recording_detail_page.dart';
@@ -113,6 +116,7 @@ class _HomePageState extends State<HomePage> {
     _model.bootstrap();
     _loadTagDefs();
     _loadPro();
+    AppLangStore.current.addListener(_onLangChanged);
     // 冷启动就判定离线语音识别包装没装；没装立刻后台下，别等到按录音那一刻
     unawaited(SpeechAssetService.instance.start());
   }
@@ -123,6 +127,66 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     if (_isPro == (s == PlanStatus.pro)) return;
     setState(() => _isPro = s == PlanStatus.pro);
+  }
+
+  /// 语言变了：整个界面重建（文字 + 识别语言都跟着换）
+  void _onLangChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// 右上角语言入口：默认跟随系统，也可以自选 8 种主流语言
+  Future<void> _openLanguage() async {
+    final picked = await showModalBottomSheet<AppLang>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final cur = AppLangStore.current.value;
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Language',
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    _langTile(ctx, AppLang.system, cur, 'Follow system'),
+                    for (final l in AppLang.values)
+                      if (l != AppLang.system)
+                        _langTile(ctx, l, cur, l.nativeName),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked == null) return;
+    await AppLangStore.set(picked);
+  }
+
+  Widget _langTile(
+      BuildContext ctx, AppLang lang, AppLang current, String label) {
+    final selected = lang == current;
+    return ListTile(
+      title: Text(label),
+      trailing: selected
+          ? const Icon(Icons.check_rounded, color: Color(0xFF2E8B66))
+          : null,
+      onTap: () => Navigator.of(ctx).pop(lang),
+    );
   }
 
 
@@ -172,6 +236,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    AppLangStore.current.removeListener(_onLangChanged);
     _talkTimer?.cancel();
     _holdTalk.dispose();
     _searchFocus.dispose();
@@ -367,7 +432,7 @@ class _HomePageState extends State<HomePage> {
           ),
           // 第 26 条：右边「+」，点开可以加标签、删标签
           IconButton(
-            tooltip: 'Manage tags',
+            tooltip: tr('Manage tags'),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.add, size: 20, color: _muted),
             onPressed: _manageTags,
@@ -453,7 +518,7 @@ class _HomePageState extends State<HomePage> {
                               ),
                               Text(
                                 '${items.length} '
-                                '${items.length == 1 ? "RECORDING" : "RECORDINGS"}',
+                                '${tr(items.length == 1 ? "RECORDING" : "RECORDINGS")}',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -516,7 +581,7 @@ class _HomePageState extends State<HomePage> {
                                     const EdgeInsets.symmetric(vertical: 12),
                               ),
                               child: Text(
-                                'More (${items.length - _shownCount} left)',
+                                trArgs('More ({0} left)', [items.length - _shownCount]),
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -589,7 +654,7 @@ class _HomePageState extends State<HomePage> {
           onSubmitted: (_) => FocusScope.of(context).unfocus(),
           style: const TextStyle(fontSize: 15),
           decoration: InputDecoration(
-            hintText: 'Search notes',
+            hintText: tr('Search notes'),
             hintStyle: const TextStyle(fontSize: 15, color: _muted),
             prefixIcon: const Icon(Icons.search, size: 19, color: _muted),
             border: InputBorder.none,
@@ -630,14 +695,45 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
-              // 右上角竖排：订阅方案标签 → 识别语言角标（语言入口仅 iOS）
+              // 右上角竖排：语言入口 → 订阅方案标签
               Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (!_isPro)
+                    GestureDetector(
+                      onTap: _openLanguage,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F4F2),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0xFFD9E2DC)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.language_rounded,
+                                size: 14, color: Color(0xFF2E6B5E)),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppLangStore.current.value == AppLang.system
+                                  ? resolveEffectiveLang().nativeName
+                                  : AppLangStore.current.value.nativeName,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF2E6B5E),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (!_isPro) ...[
+                      const SizedBox(height: 6),
                       GestureDetector(
                         onTap: () async {
                           await showPaywall(context);
@@ -665,6 +761,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -977,7 +1074,7 @@ class _RecordingCard extends StatelessWidget {
                       onPressed: onDelete,
                       icon: const Icon(Icons.delete_outline,
                           size: 18, color: _muted),
-                      tooltip: 'Delete',
+                      tooltip: tr('Delete'),
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints:
@@ -1019,11 +1116,11 @@ class _RecordingCard extends StatelessWidget {
       return '$h:$m $ap';
     }
 
-    if (diff == 0) return 'Today ${hhmm()}';
-    if (diff == 1) return 'Yesterday ${hhmm()}';
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    if (diff == 0) return '${tr('Today')} ${hhmm()}';
+    if (diff == 1) return '${tr('Yesterday')} ${hhmm()}';
+    final months = [
+      tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'),
+      tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')
     ];
     return '${months[t.month - 1]} ${t.day} ${hhmm()}';
   }
@@ -1292,7 +1389,7 @@ class _QuotaBadgeState extends State<_QuotaBadge> {
       behavior: HitTestBehavior.opaque,
       onTap: _loading ? null : _load,
       child: Text(
-        _loading ? 'AI remaining: checking…' : 'AI remaining: $_text',
+        _loading ? tr('AI remaining: checking…') : trArgs('AI remaining: {0}', [_text]),
         style: style,
         textAlign: TextAlign.right,
       ),

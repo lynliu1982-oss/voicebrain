@@ -14,7 +14,8 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 import 'package:path/path.dart' as p;
 import 'package:record/record.dart';
 

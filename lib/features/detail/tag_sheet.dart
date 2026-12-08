@@ -6,7 +6,8 @@
 /// 新建标签就是直接输入一个新词；已有的标签点一下就能取消。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 
 const _muted = Color(0xFF8A8A85);
 const _ink = Color(0xFF1D1D1B);

@@ -17,7 +17,8 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/ttext.dart';
 import 'package:flutter/services.dart';
 
 class AndroidAsrDiagnosticsPage extends StatefulWidget {

@@ -4,7 +4,9 @@
 /// ① 提问 → ② 只发问题拿关键词 → ③ 本地搜 → ④ 只发问题+几段 → ⑤ 出答案 → ⑥ 带出处可跳转
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/strings.dart';
+import '../../i18n/ttext.dart';
 
 import '../../ai/ai_jobs.dart';
 import '../../ai/ai_qa_service.dart';
@@ -238,7 +240,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '${_history.length} items',
+                    trArgs('{0} items', [_history.length]),
                     style: TextStyle(fontSize: 12, color: scheme.outline),
                   ),
                 ],
@@ -293,7 +295,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
               ),
               const SizedBox(width: 6),
               Text(
-                '${r.sources.length} sources',
+                trArgs('{0} sources', [r.sources.length]),
                 style: TextStyle(fontSize: 12, color: scheme.outline),
               ),
             ],

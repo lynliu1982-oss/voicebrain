@@ -8,7 +8,8 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/ttext.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../data/audio_store.dart';

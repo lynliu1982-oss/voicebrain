@@ -1,4 +1,4 @@
-﻿/// 五页引导页（原生动画，无 WebView / Lottie）。
+/// 五页引导页（原生动画，无 WebView / Lottie）。
 ///
 /// 像素与时间轴按 `D:\app订阅项目\_引导页预览\` 的 HTML 稿实现：
 ///  1. 录音转文字 —— 声波 icon、ripple、逐词副标（薄荷绿）
@@ -12,7 +12,9 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../../i18n/strings.dart';
+import '../../../i18n/ttext.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'star_logo.dart';
@@ -725,10 +727,10 @@ class _SlideTwo extends StatelessWidget {
                       children: [
                         _riseText(
                           p: pTitle,
-                          child: const Text.rich(
+                          child: Text.rich(
                             TextSpan(children: [
-                              TextSpan(text: 'Say it once.\n'),
-                              TextSpan(text: 'Get the points.'),
+                              TextSpan(text: tr('Say it once.\n')),
+                              TextSpan(text: tr('Get the points.')),
                             ]),
                             style: TextStyle(
                               fontSize: 36,
@@ -1511,9 +1513,9 @@ class _AnswerCard extends StatelessWidget {
                       const SizedBox(height: 7),
                       Opacity(
                         opacity: pIn,
-                        child: const Text.rich(
+                        child: Text.rich(
                           TextSpan(children: [
-                            TextSpan(text: 'The launch moved to '),
+                            TextSpan(text: tr('The launch moved to ')),
                             TextSpan(
                               text: 'Nov 28',
                               style: TextStyle(color: Color(0xFF7E5C08)),
@@ -1525,7 +1527,7 @@ class _AnswerCard extends StatelessWidget {
                               text: 'Friday',
                               style: TextStyle(color: Color(0xFF7E5C08)),
                             ),
-                            TextSpan(text: '.'),
+                            TextSpan(text: tr('.')),
                           ]),
                           style: TextStyle(
                             fontSize: 12.5,
