@@ -13,11 +13,6 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
-  # 多语言：界面文字跟随系统 / 用户自选
-  flutter_localizations:
-    sdk: flutter
-  intl: any
-
   # 本地数据库：存录音元数据与转录稿
   sqflite: ^2.4.6
   path: ^1.9.1

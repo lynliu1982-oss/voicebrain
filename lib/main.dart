@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' hide Text;
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/material.dart';
 
 import 'app_root.dart';
 import 'app_theme.dart';
@@ -45,11 +44,6 @@ class MemoryVoiceApp extends StatelessWidget {
           // 系统语言 / 用户自选：界面文字与系统控件都跟着走
           locale: appLocale(),
           supportedLocales: supportedAppLocales,
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
           // 启动流程：引导页 → 付费墙 → 主页（见 app_root.dart）
           home: const AppRoot(),
         );
