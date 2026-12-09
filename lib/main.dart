@@ -8,6 +8,7 @@ import 'data/iap_service.dart';
 import 'data/device_key_service.dart';
 import 'data/relay_service.dart';
 import 'data/subscription_service.dart';
+import 'i18n/app_localizations.dart';
 import 'i18n/lang.dart';
 import 'i18n/strings.dart';
 
@@ -44,6 +45,11 @@ class MemoryVoiceApp extends StatelessWidget {
           // 系统语言 / 用户自选：界面文字与系统控件都跟着走
           locale: appLocale(),
           supportedLocales: supportedAppLocales,
+          // 系统控件文案（复制/粘贴/确定/取消等）走自建译文表，不依赖官方语言包
+          localizationsDelegates: const [
+            AppMaterialLocalizations.delegate,
+            AppCupertinoLocalizations.delegate,
+          ],
           // 启动流程：引导页 → 付费墙 → 主页（见 app_root.dart）
           home: const AppRoot(),
         );

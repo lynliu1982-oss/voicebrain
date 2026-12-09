@@ -52,7 +52,7 @@ dependencies:
   # 第 24 + 28 条：轻量级离线 ASR（whisper.cpp）。
   # 只在**不支持苹果 SpeechAnalyzer 的机型**（安卓 / iOS 26 以下）兜底使用。
   # iOS 26 起主用苹果原生流式识别，模型不再打进包里，见下方 assets。
-  whisper_ggml: ^2.9.0
+  whisper_ggml: 2.9.0
   in_app_purchase: ^3.3.1
   flutter_svg: ^2.4.0
 
