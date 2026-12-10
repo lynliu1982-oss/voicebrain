@@ -43,6 +43,15 @@ Map<String, String> _table(AppLang lang) {
   }
 }
 
+/// 当前生效的语言（system 已经解析成具体语言）。
+AppLang get activeLang => _active;
+
+/// 按指定语言翻译一条文案；查不到返回英文原文。
+String trIn(AppLang lang, String en) {
+  if (lang == AppLang.en || lang == AppLang.system) return en;
+  return _table(lang)[en] ?? en;
+}
+
 /// 翻译一条文案；查不到返回英文原文。
 String tr(String en) {
   if (_active == AppLang.en) return en;

@@ -155,7 +155,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
         actions: [
           // 第 22 条：查看问过的历史
           IconButton(
-            tooltip: 'Q&A History',
+            tooltip: tr('Q&A History'),
             icon: const Icon(Icons.history, size: 20),
             onPressed: () async {
               await Navigator.of(context).push(
@@ -330,7 +330,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _ask(),
               decoration: InputDecoration(
-                hintText: 'Ask anything about your notes',
+                hintText: tr('Ask anything about your notes'),
                 filled: true,
                 fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 border: OutlineInputBorder(
@@ -352,7 +352,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
               border: Border.all(color: _gold, width: 1.6),
             ),
             child: IconButton(
-              tooltip: 'Ask AI',
+              tooltip: tr('Ask AI'),
               onPressed: _jobs.busy ? null : _ask,
               icon: Icon(
                 Icons.auto_awesome,

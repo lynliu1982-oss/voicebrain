@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../../i18n/ttext.dart';
 
 import '../../data/diary_repository.dart';
+import '../../i18n/strings.dart';
 
 const _ink = Color(0xFF1C1C1A);
 const _muted = Color(0xFF8A8A85);
@@ -76,8 +77,8 @@ class _DiaryEditPageState extends State<DiaryEditPage> {
         children: [
           TextField(
             controller: _titleCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Title',
+            decoration: InputDecoration(
+              labelText: tr('Title'),
               labelStyle: TextStyle(color: _muted),
             ),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
@@ -88,8 +89,8 @@ class _DiaryEditPageState extends State<DiaryEditPage> {
             minLines: 12,
             maxLines: null,
             keyboardType: TextInputType.multiline,
-            decoration: const InputDecoration(
-              labelText: 'Diary',
+            decoration: InputDecoration(
+              labelText: tr('Diary'),
               labelStyle: TextStyle(color: _muted),
               alignLabelWithHint: true,
             ),

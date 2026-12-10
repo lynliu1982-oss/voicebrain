@@ -205,8 +205,8 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
             maxLines: null,
             expands: true,
             textAlignVertical: TextAlignVertical.top,
-            decoration: const InputDecoration(
-              hintText: 'Edit directly, then tap Save',
+            decoration: InputDecoration(
+              hintText: tr('Edit directly, then tap Save'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -270,13 +270,13 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
           // 第 23 条：给这条录音打标签
           IconButton(
             icon: const Icon(Icons.sell_outlined),
-            tooltip: 'Tags',
+            tooltip: tr('Tags'),
             onPressed: _recording == null ? null : _editTags,
           ),
           // 第 32 条：顶部的转发、导出都去掉，导出挪进各自模块里
           IconButton(
             icon: const Icon(Icons.delete_outline),
-            tooltip: 'Delete',
+            tooltip: tr('Delete'),
             onPressed: _recording == null ? null : _delete,
           ),
         ],
@@ -302,8 +302,8 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
                 child: TextField(
                   controller: _titleCtrl,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Title',
+                  decoration: InputDecoration(
+                    hintText: tr('Title'),
                     border: UnderlineInputBorder(),
                   ),
                   onSubmitted: (_) => _saveTitle(),

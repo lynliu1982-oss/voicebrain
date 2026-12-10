@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart' hide Text;
 import '../../../i18n/ttext.dart';
+import '../../i18n/strings.dart';
 
 const _muted = Color(0xFF8A8A85);
 const _ink = Color(0xFF1D1D1B);
@@ -112,8 +113,8 @@ class _TagSheetState extends State<_TagSheet> {
                   Expanded(
                     child: TextField(
                       controller: _ctrl,
-                      decoration: const InputDecoration(
-                        hintText: 'New tag, e.g. "Work" or "Meeting"',
+                      decoration: InputDecoration(
+                        hintText: tr('New tag, e.g. "Work" or "Meeting"'),
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),

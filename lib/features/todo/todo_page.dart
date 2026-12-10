@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/todo_repository.dart';
 import 'system_calendar.dart';
+import '../../i18n/strings.dart';
 
 const _ink = Color(0xFF1C1C1A);
 const _muted = Color(0xFF8A8A85);
@@ -150,7 +151,7 @@ class _TodoPageState extends State<TodoPage> {
         title: const Text('To-dos'),
         actions: [
           IconButton(
-            tooltip: 'Add to-do',
+            tooltip: tr('Add to-do'),
             icon: const Icon(Icons.add_circle_outline, color: _green),
             onPressed: _addNew,
           ),
@@ -585,8 +586,8 @@ class _AddTodoSheetState extends State<_AddTodoSheet> {
             controller: _titleCtrl,
             autofocus: true,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'What needs to be done',
+            decoration: InputDecoration(
+              labelText: tr('What needs to be done'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -595,8 +596,8 @@ class _AddTodoSheetState extends State<_AddTodoSheet> {
             controller: _placeCtrl,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),
-            decoration: const InputDecoration(
-              labelText: 'Place (optional)',
+            decoration: InputDecoration(
+              labelText: tr('Place (optional)'),
               border: OutlineInputBorder(),
             ),
           ),

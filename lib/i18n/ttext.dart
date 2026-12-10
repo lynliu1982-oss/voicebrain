@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' as f;
 
+import 'lang_scope.dart';
 import 'strings.dart';
 
 /// 和 Flutter 的 Text 一模一样，只是显示前先过一遍翻译。
@@ -65,8 +66,10 @@ class Text extends f.Text {
         selectionColor: selectionColor,
       );
     }
+    // 依赖语言作用域：语言一换，连 const Text 也会重画
+    final lang = AppLangScope.of(context);
     return f.Text(
-      tr(data ?? ''),
+      lang == null ? tr(data ?? '') : trIn(lang, data ?? ''),
       key: key,
       style: style,
       strutStyle: strutStyle,

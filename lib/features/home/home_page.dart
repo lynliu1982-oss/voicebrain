@@ -1385,11 +1385,22 @@ class _QuotaBadgeState extends State<_QuotaBadge> {
       fontWeight: FontWeight.w600,
       color: _muted,
     );
+    // 服务器给的是一整句英文（如 "94 left this week"）。只取数字，
+    // 才能让每种语言自己拼句子，不会出现「本周剩余 AI: 94 left this week」这种中英混排。
+    final n = RegExp(r'^\s*(\d+)').firstMatch(_text)?.group(1);
+    final String line;
+    if (_loading) {
+      line = tr('AI remaining: checking…');
+    } else if (n != null) {
+      line = trArgs('AI remaining: {0}', [n]);
+    } else {
+      line = tr(_text);
+    }
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _loading ? null : _load,
       child: Text(
-        _loading ? tr('AI remaining: checking…') : trArgs('AI remaining: {0}', [_text]),
+        line,
         style: style,
         textAlign: TextAlign.right,
       ),

@@ -10,6 +10,7 @@ import 'data/relay_service.dart';
 import 'data/subscription_service.dart';
 import 'i18n/app_localizations.dart';
 import 'i18n/lang.dart';
+import 'i18n/lang_scope.dart';
 import 'i18n/strings.dart';
 
 Future<void> main() async {
@@ -37,7 +38,9 @@ class MemoryVoiceApp extends StatelessWidget {
       valueListenable: AppLangStore.current,
       builder: (context, lang, _) {
         refreshActiveLanguage();
-        return MaterialApp(
+        return AppLangScope(
+          lang: lang,
+          child: MaterialApp(
           title: 'Second Brain',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
@@ -52,6 +55,7 @@ class MemoryVoiceApp extends StatelessWidget {
           ],
           // 启动流程：引导页 → 付费墙 → 主页（见 app_root.dart）
           home: const AppRoot(),
+          ),
         );
       },
     );

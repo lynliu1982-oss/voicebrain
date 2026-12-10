@@ -11,6 +11,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../i18n/ttext.dart';
 
 import '../../data/app_database.dart';
+import '../../i18n/strings.dart';
 
 const _ink = Color(0xFF1D1D1B);
 const _muted = Color(0xFF8A8A85);
@@ -124,7 +125,7 @@ class QaHistoryCard extends StatelessWidget {
                         child: IconButton(
                           padding: EdgeInsets.zero,
                           iconSize: 15,
-                          tooltip: 'Delete this',
+                          tooltip: tr('Delete this'),
                           icon: const Icon(Icons.close, color: _muted),
                           onPressed: onDelete,
                         ),
@@ -321,7 +322,7 @@ class _QaHistoryPageState extends State<QaHistoryPage> {
         actions: [
           if (_items.isNotEmpty)
             IconButton(
-              tooltip: 'Clear',
+              tooltip: tr('Clear'),
               icon: const Icon(Icons.delete_outline),
               onPressed: _clearAll,
             ),
