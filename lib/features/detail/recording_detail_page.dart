@@ -375,12 +375,12 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
             // （用户在缺陷表里要求：转发模块删掉，只留导出和编辑）
             _HeaderAction(
               icon: Icons.ios_share,
-              label: 'Export',
+              label: tr('Export'),
               onTap: () => _export(ExportSection.transcript),
             ),
             _HeaderAction(
               icon: Icons.edit_outlined,
-              label: 'Edit',
+              label: tr('Edit'),
               onTap: () => _editTranscript(r),
             ),
           ],
@@ -421,7 +421,7 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
         const SizedBox(height: 24),
         Row(
           children: [
-            const Expanded(child: _SectionLabel('AI Key Points')),
+            Expanded(child: _SectionLabel(tr('AI Key Points'))),
             // 纪要能导出（只导纪要这块）、能编辑
             if ((r.summary ?? '').trim().isNotEmpty)
               Row(
@@ -429,12 +429,12 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
                 children: [
                   _HeaderAction(
                     icon: Icons.ios_share,
-                    label: 'Export',
+                    label: tr('Export'),
                     onTap: () => _export(ExportSection.summary),
                   ),
                   _HeaderAction(
                     icon: Icons.edit_outlined,
-                    label: 'Edit',
+                    label: tr('Edit'),
                     onTap: _editSummary,
                   ),
                 ],
@@ -611,7 +611,7 @@ class _StatusPill extends StatelessWidget {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(status.label,
+      child: Text(tr(status.label),
           style: TextStyle(fontSize: 11, color: color)),
     );
   }
@@ -1053,7 +1053,7 @@ class _SummarySectionState extends State<_SummarySection> {
             ),
             const SizedBox(width: 8),
             Text(
-              'Generate key points',
+              tr('Generate key points'),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,

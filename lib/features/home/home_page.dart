@@ -1174,7 +1174,7 @@ class _StatusChip extends StatelessWidget {
             const SizedBox(width: 3),
           ],
           Text(
-            label,
+            tr(label),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,

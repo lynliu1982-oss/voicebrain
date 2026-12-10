@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/strings.dart';
 import '../../../i18n/ttext.dart';
 
 import '../../data/diary_repository.dart';
@@ -359,12 +360,14 @@ class _DiaryCardState extends State<_DiaryCard> {
     final left = kDiaryWritesPerDay - used;
 
     final label = widget.isToday
-        ? 'Today · ${_dayLabel(widget.date)}'
+        ? trArgs('Today · {0}', [_dayLabel(widget.date)])
         : '${e?.dayLabel ?? _dayLabel(widget.date)}  ${e?.weekdayLabel ?? ''}';
 
     final meta = hasContent
-        ? '${e.sourceCount} notes · $left of $kDiaryWritesPerDay writes left'
-        : 'Not written yet · $left of $kDiaryWritesPerDay writes left';
+        ? trArgs('{0} notes · {1} of {2} writes left',
+            [e.sourceCount, left, kDiaryWritesPerDay])
+        : trArgs('Not written yet · {0} of {1} writes left',
+            [left, kDiaryWritesPerDay]);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -486,8 +489,8 @@ class _DiaryCardState extends State<_DiaryCard> {
             else
               Text(
                 widget.isToday
-                    ? 'Tap “AI write diary” to write today’s diary.'
-                    : 'Tap “AI write diary” to write this day’s diary.',
+                    ? tr('Tap “AI write diary” to write today’s diary.')
+                    : tr('Tap “AI write diary” to write this day’s diary.'),
                 style: const TextStyle(
                   fontSize: 13,
                   height: 1.5,
