@@ -59,16 +59,16 @@ class _TranscriptEditorPageState extends State<TranscriptEditorPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text('Your changes are not saved yet.'),
+        title: Text(tr('Discard changes?')),
+        content: Text(tr('Your changes are not saved yet.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep editing'),
+            child: Text(tr('Keep editing')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Discard'),
+            child: Text(tr('Discard')),
           ),
         ],
       ),
@@ -88,7 +88,7 @@ class _TranscriptEditorPageState extends State<TranscriptEditorPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Edit transcript'),
+          title: Text(tr('Edit transcript')),
           leading: IconButton(
             icon: const Icon(Icons.close),
             onPressed: _confirmDiscard,
@@ -97,7 +97,7 @@ class _TranscriptEditorPageState extends State<TranscriptEditorPage> {
             TextButton(
               onPressed: _dirty ? _save : null,
               child: Text(
-                'Save',
+                tr('Save'),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -148,7 +148,7 @@ class _TranscriptEditorPageState extends State<TranscriptEditorPage> {
                     decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: widget.initialText.isEmpty
-                          ? 'No text here yet. Type or paste the content.'
+                          ? tr('No text here yet. Type or paste the content.')
                           : null,
                       hintStyle: TextStyle(
                         fontSize: 15,

@@ -89,11 +89,11 @@ class _DiaryPageState extends State<DiaryPage> {
     if (!mounted) return;
 
     final text = switch (result) {
-      DiaryWriteResult.written => 'Diary written',
+      DiaryWriteResult.written => tr('Diary written'),
       DiaryWriteResult.limitReached =>
-        'Limit reached — 3 writes per day (later writes replace earlier ones)',
-      DiaryWriteResult.noNotes => 'No notes on this day to write from',
-      DiaryWriteResult.failed => 'Could not write the diary, try again',
+        tr('Limit reached — 3 writes per day (later writes replace earlier ones)'),
+      DiaryWriteResult.noNotes => tr('No notes on this day to write from'),
+      DiaryWriteResult.failed => tr('Could not write the diary, try again'),
     };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text)),
@@ -141,7 +141,7 @@ class _DiaryPageState extends State<DiaryPage> {
         backgroundColor: _cream,
         elevation: 0,
         foregroundColor: _ink,
-        title: const Text('Diary'),
+        title: Text(tr('Diary')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -187,11 +187,11 @@ class _DiaryPageState extends State<DiaryPage> {
                   ],
 
                 if (!showToday && filtered.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 40),
                     child: Center(
                       child: Text(
-                        'No diary on this date',
+                        tr('No diary on this date'),
                         style: TextStyle(fontSize: 13, color: _muted),
                       ),
                     ),
@@ -244,7 +244,7 @@ class _DateFilter extends StatelessWidget {
           child: _col(
             value: year,
             hint: 'Year',
-            allLabel: 'All',
+            allLabel: tr('All'),
             items: years,
             menuHeight: menuHeight,
             onChanged: onYear,
@@ -255,7 +255,7 @@ class _DateFilter extends StatelessWidget {
           child: _col(
             value: month,
             hint: 'Month',
-            allLabel: 'All Month',
+            allLabel: tr('All Month'),
             items: months,
             menuHeight: menuHeight,
             onChanged: onMonth,
@@ -266,7 +266,7 @@ class _DateFilter extends StatelessWidget {
           child: _col(
             value: day,
             hint: 'Day',
-            allLabel: 'All Days',
+            allLabel: tr('All Days'),
             items: days,
             menuHeight: menuHeight,
             onChanged: onDay,
@@ -361,7 +361,10 @@ class _DiaryCardState extends State<_DiaryCard> {
 
     final label = widget.isToday
         ? trArgs('Today · {0}', [_dayLabel(widget.date)])
-        : '${e?.dayLabel ?? _dayLabel(widget.date)}  ${e?.weekdayLabel ?? ''}';
+        : trArgs('{0} {1}', [
+            e?.dayLabel ?? _dayLabel(widget.date),
+            e?.weekdayLabel ?? '',
+          ]);
 
     final meta = hasContent
         ? trArgs('{0} notes · {1} of {2} writes left',
@@ -411,7 +414,7 @@ class _DiaryCardState extends State<_DiaryCard> {
                 // 绿铅笔 + AI write diary
                 _CardAction(
                   icon: Icons.edit_outlined,
-                  label: 'AI write diary',
+                  label: tr('AI write diary'),
                   color: left <= 0 ? _muted : _green,
                   busy: widget.busy,
                   enabled: !widget.busy && left > 0,
@@ -427,7 +430,7 @@ class _DiaryCardState extends State<_DiaryCard> {
                 alignment: Alignment.centerRight,
                 child: _CardAction(
                   icon: Icons.create_outlined,
-                  label: 'Edit my own diary',
+                  label: tr('Edit my own diary'),
                   color: _blue,
                   iconSize: 13,
                   fontSize: 11.5,
@@ -508,11 +511,11 @@ class _DiaryCardState extends State<_DiaryCard> {
   static const _collapsedBodyHeight = 52.0;
 
   static String _dayLabel(DateTime d) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    final months = [
+      tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'),
+      tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec'),
     ];
-    return '${months[(d.month - 1).clamp(0, 11)]} ${d.day}';
+    return trArgs('{0} {1}', [months[(d.month - 1).clamp(0, 11)], '${d.day}']);
   }
 }
 

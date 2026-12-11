@@ -161,7 +161,7 @@ class QaHistoryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'See all ›',
+                  tr('See all ›'),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -195,7 +195,7 @@ class QaDetailPage extends StatelessWidget {
         backgroundColor: _cream,
         elevation: 0,
         foregroundColor: _ink,
-        title: const Text('Q&A Details'),
+        title: Text(tr('Q&A Details')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
@@ -291,16 +291,16 @@ class _QaHistoryPageState extends State<QaHistoryPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Clear Q&A history?'),
-        content: const Text('Only the Q&A record is deleted. Your recordings are untouched.'),
+        title: Text(tr('Clear Q&A history?')),
+        content: Text(tr('Only the Q&A record is deleted. Your recordings are untouched.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Clear'),
+            child: Text(tr('Clear')),
           ),
         ],
       ),
@@ -318,7 +318,7 @@ class _QaHistoryPageState extends State<QaHistoryPage> {
         backgroundColor: _cream,
         elevation: 0,
         foregroundColor: _ink,
-        title: const Text('Q&A History'),
+        title: Text(tr('Q&A History')),
         actions: [
           if (_items.isNotEmpty)
             IconButton(
@@ -358,14 +358,14 @@ class QaHistoryEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.history, size: 48, color: Color(0xFFD8D3C7)),
           SizedBox(height: 12),
           Text(
-            'No questions yet',
+            tr('No questions yet'),
             style: TextStyle(fontSize: 15, color: _muted),
           ),
         ],

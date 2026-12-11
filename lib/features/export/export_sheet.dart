@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart' hide Text;
+import '../../../i18n/strings.dart';
 import '../../../i18n/ttext.dart';
 
 import '../../data/recording.dart';
@@ -52,9 +53,9 @@ class _ExportSheet extends StatelessWidget {
   final ExportSection section;
 
   String get _title => switch (section) {
-        ExportSection.all => 'Export',
-        ExportSection.transcript => 'Export transcript',
-        ExportSection.summary => 'Export key points',
+        ExportSection.all => tr('Export'),
+        ExportSection.transcript => tr('Export transcript'),
+        ExportSection.summary => tr('Export key points'),
       };
 
   @override
@@ -83,33 +84,33 @@ class _ExportSheet extends StatelessWidget {
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Pick a format. The share sheet opens next so you can save, message or email it.',
+            Text(
+              tr('Pick a format. The share sheet opens next so you can save, message or email it.'),
               style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF8A8A85)),
             ),
             const SizedBox(height: 16),
             _ExportTile(
               format: ExportFormat.txt,
-              desc: 'Plain text, opens anywhere',
+              desc: tr('Plain text, opens anywhere'),
             ),
             _ExportTile(
               format: ExportFormat.word,
-              desc: 'Editable in Word',
+              desc: tr('Editable in Word'),
             ),
             _ExportTile(
               format: ExportFormat.pdf,
-              desc: 'Fixed layout, good for print or sharing',
+              desc: tr('Fixed layout, good for print or sharing'),
             ),
             _ExportTile(
               format: ExportFormat.png,
-              desc: 'One image, easy to paste into chats',
+              desc: tr('One image, easy to paste into chats'),
             ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
             ),
           ],
@@ -144,7 +145,7 @@ class _ExportTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(_icon, size: 22),
       title: Text(
-        '${format.label}（.${format.ext}）',
+        trArgs('{0} (.{1})', [format.label, format.ext]),
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
       subtitle: Text(

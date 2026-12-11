@@ -26,7 +26,7 @@ class PrivacyPolicyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const _LegalScaffold(title: 'Privacy Policy', body: _privacyBody);
+      _LegalScaffold(title: tr('Privacy Policy'), body: _privacyBody);
 }
 
 class TermsPage extends StatelessWidget {
@@ -34,7 +34,7 @@ class TermsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const _LegalScaffold(title: 'Terms of Use', body: _termsBody);
+      _LegalScaffold(title: tr('Terms of Use'), body: _termsBody);
 }
 
 class _LegalScaffold extends StatelessWidget {

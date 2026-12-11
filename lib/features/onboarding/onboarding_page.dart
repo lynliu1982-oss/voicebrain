@@ -141,7 +141,7 @@ class _Footer extends StatelessWidget {
                     borderRadius: BorderRadius.circular(btnHeight / 2),
                   ),
                   child: Text(
-                    'Continue',
+                    tr('Continue'),
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
@@ -225,8 +225,8 @@ class _SlideOne extends StatelessWidget {
 
   static const _accent = Color(0xFF2E6B5E);
   static const _body = Color(0xFF1B1B1B);
-  static const _msg =
-      "Say it and it's written down — every word saved as a note.";
+  static String get _msg => tr(
+      "Say it and it's written down — every word saved as a note.");
 
   /// 时间轴（毫秒）：和效果片一致
   static const _downAt = 3550.0; // 按下，一直按住
@@ -282,12 +282,12 @@ class _SlideOne extends StatelessWidget {
                             children: [
                               _riseText(
                                 p: _p(t, 1500, 420),
-                                child: const Text('Say it.',
+                                child: Text(tr('Say it.'),
                                     style: _titleStyle),
                               ),
                               _riseText(
                                 p: _p(t, 1900, 420),
-                                child: const Text("It's written down.",
+                                child: Text(tr("It's written down."),
                                     style: _titleStyle),
                               ),
                             ],
@@ -480,8 +480,8 @@ class _TranscriptCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 5.3),
-                      const Text(
-                        'LIVE TRANSCRIPT',
+                      Text(
+                        tr('LIVE TRANSCRIPT'),
                         style: TextStyle(
                           fontSize: 7.3,
                           height: 1.2,
@@ -507,11 +507,11 @@ class _TranscriptCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const Positioned(
+              Positioned(
                 left: 0,
                 bottom: 0,
                 child: Text(
-                  'Saved automatically as a note',
+                  tr('Saved automatically as a note'),
                   style: TextStyle(fontSize: 8.7, color: Color(0xFFC6BFAF)),
                 ),
               ),
@@ -580,8 +580,8 @@ class _MicArea extends StatelessWidget {
                 top: 87.3,
                 child: Text(
                   pressed
-                      ? 'Listening — release to stop'
-                      : 'Press and hold to speak',
+                      ? tr('Listening — release to stop')
+                      : tr('Press and hold to speak'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 9,
@@ -657,12 +657,8 @@ class _MicArea extends StatelessWidget {
 }
 
 /// 设计稿那个线描麦克风
-const _micLineSvg = '<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg" '
-    'fill="none" stroke="#2E6B5E" stroke-width="3" stroke-linecap="round">'
-    '<rect x="16" y="5" width="14" height="25" rx="7"/>'
-    '<path d="M9 22v3a14 14 0 0 0 28 0v-3"/>'
-    '<line x1="23" y1="39" x2="23" y2="44"/>'
-    '<line x1="15" y1="44" x2="31" y2="44"/>'
+var _micLineSvg = '<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg" '
+    'fill="none" stroke="#2E6B5E" stroke-width="3" stroke-linecap="round"><rect x="16" y="5" width="14" height="25" rx="7"/><path d="M9 22v3a14 14 0 0 0 28 0v-3"/><line x1="23" y1="39" x2="23" y2="44"/><line x1="15" y1="44" x2="31" y2="44"/>'
     '</svg>';
 
 Widget _riseText({required double p, required Widget child}) {
@@ -676,23 +672,23 @@ Widget _riseText({required double p, required Widget child}) {
 // ───────────────────────────── 页 2 ─────────────────────────────
 
 class _SlideTwo extends StatelessWidget {
-  const _SlideTwo({required this.onNext});
+  _SlideTwo({required this.onNext});
   final VoidCallback onNext;
 
   static const _accent = Color(0xFF2B6BD1);
 
   @override
   Widget build(BuildContext context) {
-    const lines = [
-      'Launch is moved to the 28th.',
-      'Design still needs two more screens.',
-      'Sarah takes the QA pass on Friday.',
-      'Budget is approved as it is.',
+    final lines = [
+      tr('Launch is moved to the 28th.'),
+      tr('Design still needs two more screens.'),
+      tr('Sarah takes the QA pass on Friday.'),
+      tr('Budget is approved as it is.'),
     ];
-    const points = [
-      'Launch moves to Nov 28',
-      'Design needs 2 more screens',
-      'Sarah runs QA on Friday',
+    final points = [
+      tr('Launch moves to Nov 28'),
+      tr('Design needs 2 more screens'),
+      tr('Sarah runs QA on Friday'),
     ];
 
     return DecoratedBox(
@@ -744,11 +740,10 @@ class _SlideTwo extends StatelessWidget {
                         const SizedBox(height: 14),
                         _riseText(
                           p: pTitle,
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 300,
                             child: Text(
-                              'AI reads the whole transcript and keeps '
-                              'only what matters.',
+                              tr('AI reads the whole transcript and keeps only what matters.'),
                               style: TextStyle(
                                 fontSize: 15,
                                 height: 1.45,
@@ -757,7 +752,7 @@ class _SlideTwo extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 26),
+                        SizedBox(height: 26),
 
                         // 转写卡
                         Opacity(
@@ -768,7 +763,7 @@ class _SlideTwo extends StatelessWidget {
                               scale: 0.98 + 0.02 * Curves.easeOutBack
                                   .transform(pCard.clamp(0.0, 1.0)),
                               child: Container(
-                                padding: const EdgeInsets.fromLTRB(
+                                padding: EdgeInsets.fromLTRB(
                                   18,
                                   18,
                                   18,
@@ -777,7 +772,7 @@ class _SlideTwo extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(20),
-                                  boxShadow: const [
+                                  boxShadow: [
                                     BoxShadow(
                                       color: Color(0x1A264037),
                                       blurRadius: 24,
@@ -791,8 +786,8 @@ class _SlideTwo extends StatelessWidget {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'WEEKLY SYNC · TUE 10:12',
+                                        Text(
+                                          tr('WEEKLY SYNC · TUE 10:12'),
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
@@ -800,10 +795,10 @@ class _SlideTwo extends StatelessWidget {
                                             color: Color(0xFF9A968E),
                                           ),
                                         ),
-                                        const SizedBox(height: 10),
+                                        SizedBox(height: 10),
                                         for (int i = 0; i < lines.length; i++)
                                           Padding(
-                                            padding: const EdgeInsets.only(
+                                            padding: EdgeInsets.only(
                                               bottom: 2,
                                             ),
                                             child: _riseText(
@@ -844,7 +839,7 @@ class _SlideTwo extends StatelessWidget {
                           ),
                         ),
 
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16),
 
                         // 要点卡
                         Opacity(
@@ -852,7 +847,7 @@ class _SlideTwo extends StatelessWidget {
                           child: Transform.translate(
                             offset: Offset(0, 16 * (1 - pPoints)),
                             child: Container(
-                              padding: const EdgeInsets.fromLTRB(
+                              padding: EdgeInsets.fromLTRB(
                                 18,
                                 16,
                                 18,
@@ -861,7 +856,7 @@ class _SlideTwo extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(20),
-                                boxShadow: const [
+                                boxShadow: [
                                   BoxShadow(
                                     color: Color(0x1A264037),
                                     blurRadius: 24,
@@ -873,12 +868,12 @@ class _SlideTwo extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    children: const [
+                                    children: [
                                       Icon(Icons.check,
                                           size: 14, color: Color(0xFF2B6BD1)),
                                       SizedBox(width: 7),
                                       Text(
-                                        'KEY POINTS',
+                                        tr('KEY POINTS'),
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
@@ -888,12 +883,12 @@ class _SlideTwo extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 12),
+                                  SizedBox(height: 12),
                                   for (int i = 0; i < points.length; i++)
                                     _riseText(
                                       p: _p(t, 2360 + i * 140, 320),
                                       child: Padding(
-                                        padding: const EdgeInsets.only(
+                                        padding: EdgeInsets.only(
                                           bottom: 10,
                                         ),
                                         child: Row(
@@ -901,7 +896,7 @@ class _SlideTwo extends StatelessWidget {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Padding(
-                                              padding: const EdgeInsets.only(
+                                              padding: EdgeInsets.only(
                                                 top: 7,
                                               ),
                                               child: Container(
@@ -915,7 +910,7 @@ class _SlideTwo extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                            const SizedBox(width: 10),
+                                            SizedBox(width: 10),
                                             Expanded(
                                               child: Text(
                                                 points[i],
@@ -1027,7 +1022,7 @@ class _AiPillState extends State<_AiPill>
           Icon(Icons.auto_awesome, size: 16, color: fg),
           const SizedBox(width: 7),
           Text(
-            'Summarize',
+            tr('Summarize'),
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
@@ -1048,15 +1043,17 @@ class _SlideThree extends StatelessWidget {
 
   static const _gold = Color(0xFFB4880F);
   static const _cta = Color(0xFFE8B530);
-  static const _question = 'When is the launch?';
+  static String get _question => tr('When is the launch?');
+
+
 
   @override
   Widget build(BuildContext context) {
-    final cards = const [
-      ('PRODUCT SYNC', 'Launch moved to Nov 28, QA Friday.'),
-      ('CLIENT CALL', 'Pricing agreed at 12k, invoice Monday.'),
-      ('LECTURE', 'Chapter 3 — memory and attention.'),
-      ('INTERVIEW', 'Candidate strong on data, next round.'),
+    final cards = [
+      (tr('PRODUCT SYNC'), tr('Launch moved to Nov 28, QA Friday.')),
+      (tr('CLIENT CALL'), tr('Pricing agreed at 12k, invoice Monday.')),
+      (tr('LECTURE'), tr('Chapter 3 — memory and attention.')),
+      (tr('INTERVIEW'), tr('Candidate strong on data, next round.')),
     ];
 
     return DecoratedBox(
@@ -1109,8 +1106,8 @@ class _SlideThree extends StatelessWidget {
                         const SizedBox(height: 18),
                         _riseText(
                           p: pLn1,
-                          child: const Text(
-                            'Ask across all notes.',
+                          child: Text(
+                            tr('Ask across all notes.'),
                             style: TextStyle(
                               fontSize: 27,
                               height: 1.16,
@@ -1122,8 +1119,8 @@ class _SlideThree extends StatelessWidget {
                         ),
                         _riseText(
                           p: pLn2,
-                          child: const Text(
-                            'AI analyzes, sums up.',
+                          child: Text(
+                            tr('AI analyzes, sums up.'),
                             style: TextStyle(
                               fontSize: 27,
                               height: 1.16,
@@ -1136,11 +1133,10 @@ class _SlideThree extends StatelessWidget {
                         const SizedBox(height: 9),
                         _riseText(
                           p: pSub,
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 310,
                             child: Text(
-                              'Summaries, analysis and conclusions drawn from '
-                              'every note you saved.',
+                              tr('Summaries, analysis and conclusions drawn from every note you saved.'),
                               style: TextStyle(
                                 fontSize: 12.5,
                                 height: 1.45,
@@ -1179,9 +1175,9 @@ class _SlideThree extends StatelessWidget {
                                   Expanded(
                                     child: typedChars == 0
                                         ? Row(
-                                            children: const [
+                                            children: [
                                               Text(
-                                                'Ask your notes…',
+                                                tr('Ask your notes…'),
                                                 style: TextStyle(
                                                   fontSize: 12.5,
                                                   color: Color(0xFFA3ABB6),
@@ -1500,8 +1496,8 @@ class _AnswerCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            const Text(
-                              'from 3 notes · Nov 12',
+                            Text(
+                              tr('from 3 notes · Nov 12'),
                               style: TextStyle(
                                 fontSize: 10,
                                 color: Color(0xFF8C94A0),
@@ -1515,19 +1511,13 @@ class _AnswerCard extends StatelessWidget {
                         opacity: pIn,
                         child: Text.rich(
                           TextSpan(children: [
-                            TextSpan(text: tr('The launch moved to ')),
-                            TextSpan(
-                              text: 'Nov 28',
-                              style: TextStyle(color: Color(0xFF7E5C08)),
-                            ),
-                            TextSpan(
-                                text: '. Design still owes two screens, '
-                                    'and Sarah runs QA on '),
-                            TextSpan(
-                              text: 'Friday',
-                              style: TextStyle(color: Color(0xFF7E5C08)),
-                            ),
-                            TextSpan(text: tr('.')),
+                            for (final seg in _launchSegments())
+                              TextSpan(
+                                text: seg.$1,
+                                style: seg.$2
+                                    ? TextStyle(color: Color(0xFF7E5C08))
+                                    : null,
+                              ),
                           ]),
                           style: TextStyle(
                             fontSize: 12.5,
@@ -1571,18 +1561,18 @@ class _AnswerCard extends StatelessWidget {
 
 const _kPurple = Color(0xFF6B45B0);
 const _kPurpleDeep = Color(0xFF4E2F87);
-const _kPurpleSoft = Color(0xFFF2ECFB);
-const _kPurpleLine = Color(0xFFCFBEEA);
-const _kPurpleBar = Color(0xFF7A54C4);
+var _kPurpleSoft = Color(0xFFF2ECFB);
+var _kPurpleLine = Color(0xFFCFBEEA);
+var _kPurpleBar = Color(0xFF7A54C4);
 
 class _SlideTodo extends StatelessWidget {
-  const _SlideTodo({required this.onNext});
+  _SlideTodo({required this.onNext});
   final VoidCallback onNext;
 
-  static const _lines = [
-    'Sarah takes the QA pass on Friday.',
-    'Invoice has to go out by Monday.',
-    'Launch date got moved again.',
+  static var _lines = [
+    tr('Sarah takes the QA pass on Friday.'),
+    tr('Invoice has to go out by Monday.'),
+    tr('Launch date got moved again.'),
   ];
 
   @override
@@ -1646,8 +1636,8 @@ class _SlideTodo extends StatelessWidget {
                             children: [
                               _riseText(
                                 p: pLn1,
-                                child: const Text(
-                                  'From your notes.',
+                                child: Text(
+                                  tr('From your notes.'),
                                   style: TextStyle(
                                     fontSize: 30,
                                     height: 1.16,
@@ -1659,8 +1649,8 @@ class _SlideTodo extends StatelessWidget {
                               ),
                               _riseText(
                                 p: pLn2,
-                                child: const Text(
-                                  'To-dos, extracted.',
+                                child: Text(
+                                  tr('To-dos, extracted.'),
                                   style: TextStyle(
                                     fontSize: 30,
                                     height: 1.16,
@@ -1676,12 +1666,10 @@ class _SlideTodo extends StatelessWidget {
                         const SizedBox(height: 10),
                         _riseText(
                           p: pSub,
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 310,
                             child: Text(
-                              'AI reads every note and pulls out anything you '
-                              'still have to do — automatically, so nothing '
-                              'spoken gets forgotten.',
+                              tr('AI reads every note and pulls out anything you still have to do — automatically, so nothing spoken gets forgotten.'),
                               style: TextStyle(
                                 fontSize: 13,
                                 height: 1.5,
@@ -1714,8 +1702,8 @@ class _SlideTodo extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'WEEKLY SYNC · TUE 10:12',
+                                  Text(
+                                    tr('WEEKLY SYNC · TUE 10:12'),
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
@@ -1765,7 +1753,7 @@ class _SlideTodo extends StatelessWidget {
                                                 width: 1.5,
                                               ),
                                             ),
-                                            child: const Row(
+                                            child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Icon(Icons.auto_awesome,
@@ -1773,7 +1761,7 @@ class _SlideTodo extends StatelessWidget {
                                                     color: _kPurpleDeep),
                                                 SizedBox(width: 6),
                                                 Text(
-                                                  'Extract to-dos',
+                                                  tr('Extract to-dos'),
                                                   style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w700,
@@ -1804,7 +1792,7 @@ class _SlideTodo extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(18),
-                                boxShadow: const [
+                                boxShadow: [
                                   BoxShadow(
                                     color: Color(0x214E2F87),
                                     blurRadius: 26,
@@ -1815,15 +1803,15 @@ class _SlideTodo extends StatelessWidget {
                               child: Column(
                                 children: [
                                   Padding(
-                                    padding: const EdgeInsets.fromLTRB(
+                                    padding: EdgeInsets.fromLTRB(
                                         16, 13, 16, 9),
                                     child: Row(
-                                      children: const [
+                                      children: [
                                         Icon(Icons.check,
                                             size: 14, color: _kPurple),
                                         SizedBox(width: 7),
                                         Text(
-                                          'TO DO',
+                                          tr('TO DO'),
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w700,
@@ -1833,7 +1821,7 @@ class _SlideTodo extends StatelessWidget {
                                         ),
                                         Spacer(),
                                         Text(
-                                          '2 open',
+                                          tr('2 open'),
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w600,
@@ -1845,11 +1833,11 @@ class _SlideTodo extends StatelessWidget {
                                   ),
                                   _TodoRow(
                                     p: _p(t, 3700, 380),
-                                    title: 'Sarah runs QA on Friday',
-                                    chips: const [
+                                    title: tr('Sarah runs QA on Friday'),
+                                    chips: [
                                       _TodoChip(
                                           icon: Icons.schedule,
-                                          label: 'Fri 16:00'),
+                                          label: tr('Fri 16:00')),
                                       _TodoChip(
                                           icon: Icons.place_outlined,
                                           label: 'Office'),
@@ -1857,14 +1845,14 @@ class _SlideTodo extends StatelessWidget {
                                   ),
                                   _TodoRow(
                                     p: _p(t, 3960, 380),
-                                    title: 'Send the invoice to the client',
-                                    chips: const [
+                                    title: tr('Send the invoice to the client'),
+                                    chips: [
                                       _TodoChip(
                                           icon: Icons.schedule,
-                                          label: 'Mon 10:00'),
+                                          label: tr('Mon 10:00')),
                                       _TodoChip(
                                         icon: Icons.place_outlined,
-                                        label: 'No place',
+                                        label: tr('No place'),
                                         faint: true,
                                       ),
                                     ],
@@ -2026,18 +2014,18 @@ class _TodoRow extends StatelessWidget {
 
 // ───────────────────────────── 页 4 · 日记本（粉） ─────────────────────────────
 
-const _kPink = Color(0xFFC4497E);
-const _kPinkDeep = Color(0xFFA3305A);
-const _kPinkLabel = Color(0xFFC08CA3);
+var _kPink = Color(0xFFC4497E);
+var _kPinkDeep = Color(0xFFA3305A);
+var _kPinkLabel = Color(0xFFC08CA3);
 
 class _SlideDiary extends StatelessWidget {
-  const _SlideDiary({required this.onNext});
+  _SlideDiary({required this.onNext});
   final VoidCallback onNext;
 
-  static const _notes = [
-    ('10:12', 'Weekly sync'),
-    ('14:30', 'Invoice out'),
-    ('19:05', 'Walk at dusk'),
+  static var _notes = [
+    ('10:12', tr('Weekly sync')),
+    ('14:30', tr('Invoice out')),
+    ('19:05', tr('Walk at dusk')),
   ];
 
   @override
@@ -2086,7 +2074,7 @@ class _SlideDiary extends StatelessWidget {
                                 color: _kPink.withValues(alpha: 0.13),
                                 borderRadius: BorderRadius.circular(22),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.menu_book_rounded,
                                 size: 34,
                                 color: _kPink,
@@ -2097,8 +2085,8 @@ class _SlideDiary extends StatelessWidget {
                         const SizedBox(height: 20),
                         _riseText(
                           p: pTitle,
-                          child: const Text(
-                            'Your diary book.',
+                          child: Text(
+                            tr('Your diary book.'),
                             style: TextStyle(
                               fontSize: 30,
                               height: 1.16,
@@ -2111,11 +2099,10 @@ class _SlideDiary extends StatelessWidget {
                         const SizedBox(height: 9),
                         _riseText(
                           p: pSub,
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 316,
                             child: Text(
-                              'Every day, AI sums up your notes and writes '
-                              'one diary entry for you.',
+                              tr('Every day, AI sums up your notes and writes one diary entry for you.'),
                               style: TextStyle(
                                 fontSize: 13,
                                 height: 1.5,
@@ -2159,11 +2146,11 @@ class _SlideDiary extends StatelessWidget {
                                     opacity: pContent,
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.auto_awesome,
+                                        Icon(Icons.auto_awesome,
                                             size: 12, color: _kPink),
                                         const SizedBox(width: 6),
-                                        const Text(
-                                          'DIARY',
+                                        Text(
+                                          tr('DIARY'),
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w700,
@@ -2172,8 +2159,8 @@ class _SlideDiary extends StatelessWidget {
                                           ),
                                         ),
                                         const Spacer(),
-                                        const Text(
-                                          '3 NOTES',
+                                        Text(
+                                          tr('3 NOTES'),
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w600,
@@ -2187,13 +2174,13 @@ class _SlideDiary extends StatelessWidget {
                                   const SizedBox(height: 11),
                                   Opacity(
                                     opacity: pContent,
-                                    child: const Row(
+                                    child: Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.baseline,
                                       textBaseline: TextBaseline.alphabetic,
                                       children: [
                                         Text(
-                                          'November 18',
+                                          tr('November 18'),
                                           style: TextStyle(
                                             fontSize: 26,
                                             height: 1.0,
@@ -2218,10 +2205,8 @@ class _SlideDiary extends StatelessWidget {
                                   const SizedBox(height: 11),
                                   _riseText(
                                     p: _p(t, 2550, 380),
-                                    child: const Text(
-                                      'Morning went into the launch deck — the '
-                                      'two missing screens finally got agreed '
-                                      'on.',
+                                    child: Text(
+                                      tr('Morning went into the launch deck — the two missing screens finally got agreed on.'),
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         height: 1.65,
@@ -2231,9 +2216,8 @@ class _SlideDiary extends StatelessWidget {
                                   ),
                                   _riseText(
                                     p: _p(t, 2800, 380),
-                                    child: const Text(
-                                      'The invoice went out after lunch, then '
-                                      'a slow walk at dusk.',
+                                    child: Text(
+                                      tr('The invoice went out after lunch, then a slow walk at dusk.'),
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         height: 1.65,
@@ -2276,7 +2260,7 @@ class _SlideDiary extends StatelessWidget {
                                                     ),
                                                 ],
                                               ),
-                                              child: const Row(
+                                              child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Icon(Icons.edit_outlined,
@@ -2285,7 +2269,7 @@ class _SlideDiary extends StatelessWidget {
                                                           Color(0xFFFFF7FB)),
                                                   SizedBox(width: 5),
                                                   Text(
-                                                    'AI write diary',
+                                                    tr('AI write diary'),
                                                     style: TextStyle(
                                                       fontSize: 11.5,
                                                       fontWeight:
@@ -2310,8 +2294,8 @@ class _SlideDiary extends StatelessWidget {
                         const SizedBox(height: 16),
                         Opacity(
                           opacity: pHead,
-                          child: const Text(
-                            'SUMMARIZED FROM THESE NOTES',
+                          child: Text(
+                            tr('SUMMARIZED FROM THESE NOTES'),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -2351,12 +2335,12 @@ class _SlideDiary extends StatelessWidget {
                                         children: [
                                           Row(
                                             children: [
-                                              const Icon(Icons.mic_none,
+                                              Icon(Icons.mic_none,
                                                   size: 9, color: _kPink),
                                               const SizedBox(width: 3),
                                               Text(
                                                 _notes[i].$1,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 9.5,
                                                   fontWeight: FontWeight.w700,
                                                   letterSpacing: 0.4,
@@ -2426,3 +2410,25 @@ Widget _centerScroll({required Widget child}) {
     ),
   );
 }
+
+  /// 把「The launch moved to {0}. ... {1}.」拆成三段，{0}{1} 用高亮色
+List<(String, bool)> _launchSegments() {
+    final date = tr('Nov 28');
+    final day = tr('Friday');
+    final full = trArgs(
+      'The launch moved to {0}. Design still owes two screens, '
+      'and Sarah runs QA on {1}.',
+      [date, day],
+    );
+    final out = <(String, bool)>[];
+    var rest = full;
+    for (final mark in [date, day]) {
+      final i = rest.indexOf(mark);
+      if (i < 0) continue;
+      if (i > 0) out.add((rest.substring(0, i), false));
+      out.add((mark, true));
+      rest = rest.substring(i + mark.length);
+    }
+    if (rest.isNotEmpty) out.add((rest, false));
+    return out;
+  }

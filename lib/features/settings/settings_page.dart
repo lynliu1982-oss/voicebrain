@@ -88,7 +88,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _planLabel = switch (status) {
         PlanStatus.pro => 'Subscribed',
-        _ when days <= 0 => 'Not subscribed',
+        _ when days <= 0 => tr('Not subscribed'),
         _ => trArgs('Free trial · {0} days left', [days]),
       };
       _showQuota = status != PlanStatus.free;
@@ -100,7 +100,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -111,7 +111,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Subscription',
+                  Text(tr('Subscription'),
                       style: TextStyle(
                           fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
@@ -122,10 +122,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: 4),
                     Text(
                         _askLeft == null
-                            ? 'This week: syncing… '
-                                '(key points + Ask AI + diary share 100)'
-                            : trArgs('This week: {0} AI actions left', [_askLeft]) + ' '
-                                '(key points + Ask AI + diary share 100)',
+                            ? '${tr('This week: syncing… ')}'
+                                '${tr('(key points + Ask AI + diary share 100)')}'
+                            : trArgs('This week: {0} AI actions left', [_askLeft]) +
+                                ' ${tr('(key points + Ask AI + diary share 100)')}',
                         style:
                             TextStyle(fontSize: 12, color: scheme.outline)),
                   ],
@@ -137,7 +137,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         await showPaywall(context);
                         await _loadPlan();
                       },
-                      child: const Text('View plans'),
+                      child: Text(tr('View plans')),
                     ),
                   ),
                 ],
@@ -151,12 +151,12 @@ class _SettingsPageState extends State<SettingsPage> {
             margin: EdgeInsets.zero,
             child: ListTile(
               leading: Icon(Icons.shield_outlined, color: scheme.primary),
-              title: const Text('AI data sharing'),
+              title: Text(tr('AI data sharing')),
               subtitle: Text(
                 _aiConsent
                     ? 'On · note text (never audio) is sent to DeepSeek to '
                         'produce AI results'
-                    : 'Off · AI features are unavailable until you allow it',
+                    : tr('Off · AI features are unavailable until you allow it'),
                 style: TextStyle(fontSize: 12, color: scheme.outline),
               ),
               trailing: Icon(
@@ -170,8 +170,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(v
-                        ? 'AI data sharing is on.'
-                        : 'AI data sharing is off. AI features are now disabled.'),
+                        ? tr('AI data sharing is on.')
+                        : tr('AI data sharing is off. AI features are now disabled.')),
                     duration: const Duration(seconds: 2),
                   ),
                 );
@@ -185,8 +185,8 @@ class _SettingsPageState extends State<SettingsPage> {
             margin: EdgeInsets.zero,
             child: ListTile(
               leading: Icon(Icons.auto_stories_outlined, color: scheme.primary),
-              title: const Text('Replay onboarding'),
-              subtitle: const Text('See the intro and plans again'),
+              title: Text(tr('Replay onboarding')),
+              subtitle: Text(tr('See the intro and plans again')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -207,16 +207,14 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Transcript display',
+                  Text(
+                    tr('Transcript display'),
                     style: TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'How quickly live text on the recording screen is treated '
-                    'as final. This only changes what you see — recording and '
-                    'saved text are unaffected.',
+                    tr('How quickly live text on the recording screen is treated as final. This only changes what you see — recording and saved text are unaffected.'),
                     style: TextStyle(fontSize: 12, color: scheme.outline),
                   ),
                   const SizedBox(height: 6),
@@ -261,8 +259,8 @@ class _SettingsPageState extends State<SettingsPage> {
               margin: EdgeInsets.zero,
               child: ListTile(
                 leading: Icon(Icons.build_outlined, color: scheme.primary),
-                title: const Text('Developer tools'),
-                subtitle: const Text('Device and quota status, quota reset, speech self-test'),
+                title: Text(tr('Developer tools')),
+                subtitle: Text(tr('Device and quota status, quota reset, speech self-test')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -277,8 +275,8 @@ class _SettingsPageState extends State<SettingsPage> {
               margin: EdgeInsets.zero,
               child: ListTile(
                 leading: Icon(Icons.science_outlined, color: scheme.primary),
-                title: const Text('Ask AI debugging'),
-                subtitle: const Text('Question -> keywords -> hits -> prompt -> answer'),
+                title: Text(tr('Ask AI debugging')),
+                subtitle: Text(tr('Question -> keywords -> hits -> prompt -> answer')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -294,8 +292,8 @@ class _SettingsPageState extends State<SettingsPage> {
               child: ListTile(
                 leading:
                     Icon(Icons.receipt_long_outlined, color: scheme.primary),
-                title: const Text('Model call log'),
-                subtitle: const Text('Every model call: prompt, reply, latency, result'),
+                title: Text(tr('Model call log')),
+                subtitle: Text(tr('Every model call: prompt, reply, latency, result')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -309,7 +307,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const TrialTesterCard(),
             const SizedBox(height: 6),
             Text(
-              'Test builds only',
+              tr('Test builds only'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11, color: scheme.outline),
             ),

@@ -56,12 +56,12 @@ class _DiaryEditPageState extends State<DiaryEditPage> {
         backgroundColor: _cream,
         elevation: 0,
         foregroundColor: _ink,
-        title: Text('Edit · ${widget.entry.dayLabel}'),
+        title: Text(trArgs('Edit · {0}', [widget.entry.dayLabel])),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
             child: Text(
-              _saving ? 'Saving…' : 'Save',
+              _saving ? tr('Saving…') : tr('Save'),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,

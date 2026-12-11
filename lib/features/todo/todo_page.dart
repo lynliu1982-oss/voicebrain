@@ -75,15 +75,15 @@ class _TodoPageState extends State<TodoPage> {
     switch (result) {
       case CalendarAddStatus.added:
         setState(() => _inCalendar.add(item.id));
-        message = 'Added to Calendar';
+        message = tr('Added to Calendar');
       case CalendarAddStatus.denied:
-        message = 'Calendar access denied. Allow it in Settings.';
+        message = tr('Calendar access denied. Allow it in Settings.');
       case CalendarAddStatus.noCalendar:
-        message = 'No calendar available on this iPhone.';
+        message = tr('No calendar available on this iPhone.');
       case CalendarAddStatus.failed:
-        message = 'Could not add to Calendar.';
+        message = tr('Could not add to Calendar.');
       case CalendarAddStatus.unsupported:
-        message = 'Calendar is only available on iOS.';
+        message = tr('Calendar is only available on iOS.');
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -148,7 +148,7 @@ class _TodoPageState extends State<TodoPage> {
         backgroundColor: _cream,
         elevation: 0,
         foregroundColor: _ink,
-        title: const Text('To-dos'),
+        title: Text(tr('To-dos')),
         actions: [
           IconButton(
             tooltip: tr('Add to-do'),
@@ -166,7 +166,7 @@ class _TodoPageState extends State<TodoPage> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
                   children: [
                     _GroupLabel(
-                      text: 'To do',
+                      text: tr('To do'),
                       count: pending.length,
                       color: _green,
                     ),
@@ -185,7 +185,7 @@ class _TodoPageState extends State<TodoPage> {
                     if (done.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       _GroupLabel(
-                        text: 'Done',
+                        text: tr('Done'),
                         count: done.length,
                         color: _muted,
                       ),
@@ -301,7 +301,7 @@ class _TodoCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.done ? 'Done' : 'To do',
+                      item.done ? tr('Done') : tr('To do'),
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -350,8 +350,8 @@ class _TodoCard extends StatelessWidget {
             if (defaultTargetPlatform == TargetPlatform.iOS && !item.done)
               IconButton(
                 tooltip: inCalendar
-                    ? 'Added to Calendar'
-                    : 'Add to Calendar',
+                    ? tr('Added to Calendar')
+                    : tr('Add to Calendar'),
                 onPressed: inCalendar ? null : onAddToCalendar,
                 iconSize: 20,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -362,7 +362,7 @@ class _TodoCard extends StatelessWidget {
               ),
             // 右边勾选框
             IconButton(
-              tooltip: item.done ? 'Mark as to do' : 'Mark as done',
+              tooltip: item.done ? tr('Mark as to do') : tr('Mark as done'),
               onPressed: onToggle,
               iconSize: 24,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -427,7 +427,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 36),
         child: Column(
@@ -436,7 +436,7 @@ class _Empty extends StatelessWidget {
             Icon(Icons.checklist_rounded, size: 34, color: _gray),
             SizedBox(height: 12),
             Text(
-              'No to-dos yet',
+              tr('No to-dos yet'),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -445,9 +445,7 @@ class _Empty extends StatelessWidget {
             ),
             SizedBox(height: 6),
             Text(
-              'Generate key points on a note — anything you still have to do '
-              'shows up at the top of that section. Tick it and add it here. '
-              'You can also tap + to add one yourself.',
+              tr('Generate key points on a note — anything you still have to do shows up at the top of that section. Tick it and add it here. You can also tap + to add one yourself.'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, height: 1.5, color: _muted),
             ),
@@ -495,7 +493,7 @@ class _AddTodoSheetState extends State<_AddTodoSheet> {
 
   String get _dueText {
     final d = _due;
-    if (d == null) return 'No time';
+    if (d == null) return tr('No time');
     final mm = d.month.toString().padLeft(2, '0');
     final dd = d.day.toString().padLeft(2, '0');
     final hh = d.hour.toString().padLeft(2, '0');
@@ -553,7 +551,7 @@ class _AddTodoSheetState extends State<_AddTodoSheet> {
             children: [
               Expanded(
                 child: Text(
-                  _isEdit ? 'Edit to-do' : 'Add to-do',
+                  _isEdit ? tr('Edit to-do') : tr('Add to-do'),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -564,15 +562,15 @@ class _AddTodoSheetState extends State<_AddTodoSheet> {
               if (_isEdit)
                 TextButton(
                   onPressed: () => setState(() => _due = null),
-                  child: const Text(
-                    'Clear time',
+                  child: Text(
+                    tr('Clear time'),
                     style: TextStyle(color: _muted, fontSize: 12),
                   ),
                 ),
               TextButton(
                 onPressed: _save,
-                child: const Text(
-                  'Save',
+                child: Text(
+                  tr('Save'),
                   style: TextStyle(
                     color: _green,
                     fontWeight: FontWeight.w700,
@@ -613,8 +611,8 @@ class _AddTodoSheetState extends State<_AddTodoSheet> {
                   style: const TextStyle(fontSize: 13, color: _muted),
                 ),
                 const SizedBox(width: 10),
-                const Text(
-                  'Set time',
+                Text(
+                  tr('Set time'),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -631,7 +629,7 @@ class _AddTodoSheetState extends State<_AddTodoSheet> {
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: _green),
               onPressed: _save,
-              child: const Text('Add to-do'),
+              child: Text(tr('Add to-do')),
             ),
           ),
         ],

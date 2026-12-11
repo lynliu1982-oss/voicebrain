@@ -9,6 +9,7 @@
 /// 录音、转写、看全文、改标题、导出、手动待办、手动改日记：不经过这里，永远免费。
 library;
 
+import '../../i18n/strings.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../i18n/ttext.dart';
 
@@ -48,12 +49,12 @@ Future<bool> ensureAiAccess(BuildContext context) async {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Device not registered'),
+        title: Text(tr('Device not registered')),
         content: Text(check.message),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
+            child: Text(tr('OK')),
           ),
         ],
       ),
@@ -69,12 +70,12 @@ Future<bool> ensureAiAccess(BuildContext context) async {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Weekly limit reached'),
+        title: Text(tr('Weekly limit reached')),
         content: Text(check.message),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
+            child: Text(tr('OK')),
           ),
         ],
       ),
@@ -83,9 +84,9 @@ Future<bool> ensureAiAccess(BuildContext context) async {
     // 试用结束、未订阅
     showPaywall(
       context,
-      headline: 'Trial ended',
-      subline: 'Recording, transcription and reading your notes stay free. '
-          'AI answers, key points and diary need a plan.',
+      headline: tr('Trial ended'),
+      subline: tr('Recording, transcription and reading your notes stay '
+          'free. AI answers, key points and diary need a plan.'),
     );
   }
   return false;

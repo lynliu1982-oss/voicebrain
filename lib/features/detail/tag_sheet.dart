@@ -96,13 +96,13 @@ class _TagSheetState extends State<_TagSheet> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Tags',
+              Text(
+                tr('Tags'),
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Tag this note to find it faster later.',
+              Text(
+                tr('Tag this note to find it faster later.'),
                 style: TextStyle(fontSize: 12, color: _muted),
               ),
               const SizedBox(height: 16),
@@ -124,15 +124,15 @@ class _TagSheetState extends State<_TagSheet> {
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: _addNew,
-                    child: const Text('Add'),
+                    child: Text(tr('Add')),
                   ),
                 ],
               ),
 
               if (_pool.isNotEmpty) ...[
                 const SizedBox(height: 18),
-                const Text(
-                  'Existing tags',
+                Text(
+                  tr('Existing tags'),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -167,14 +167,14 @@ class _TagSheetState extends State<_TagSheet> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
+                      child: Text(tr('Cancel')),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).pop(_selected),
-                      child: const Text('Save'),
+                      child: Text(tr('Save')),
                     ),
                   ),
                 ],

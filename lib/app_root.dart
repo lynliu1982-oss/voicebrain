@@ -10,6 +10,8 @@ library;
 
 import 'dart:async';
 
+import 'i18n/strings.dart';
+
 import 'package:flutter/material.dart' hide Text;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -82,7 +84,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     try {
       final answer = await IapService.instance
           .refreshEntitlement()
-          .timeout(const Duration(seconds: 3));
+          .timeout(Duration(seconds: 3));
       if (answer != null) isPro = answer;
     } catch (_) {
       // 超时 / 异常：沿用上次结论，不降级
@@ -113,7 +115,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     // 回到前台：向苹果补查一次订阅（防中途到期），再跟服务器对一次次数
     await IapService.instance
         .refreshEntitlement()
-        .timeout(const Duration(seconds: 3))
+        .timeout(Duration(seconds: 3))
         .catchError((Object _) => null);
     await RelayService.instance.fetchQuota();
     if (!mounted) return;
@@ -131,9 +133,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (ctx) => PaywallPage(
-          headline: 'Trial ended',
-          subline: 'Recording, transcription and reading your notes stay free. '
-              'AI answers, key points and diary need a plan.',
+          headline: tr('Trial ended'),
+          subline: tr('Recording, transcription and reading your notes stay '
+              'free. AI answers, key points and diary need a plan.'),
           onDone: () => Navigator.of(ctx).pop(),
         ),
       ),

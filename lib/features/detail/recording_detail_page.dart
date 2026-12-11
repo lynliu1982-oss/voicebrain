@@ -196,7 +196,7 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Edit key points'),
+        title: Text(tr('Edit key points')),
         content: SizedBox(
           width: double.maxFinite,
           height: 320,
@@ -214,11 +214,11 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(ctrl.text),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -231,7 +231,7 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
     if (!mounted) return;
     setState(() => _recording = r.copyWith(summary: text.isEmpty ? null : text));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Key points saved')),
+      SnackBar(content: Text(tr('Key points saved'))),
     );
   }
 
@@ -241,16 +241,16 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this note?'),
-        content: const Text('The audio file and text will both be deleted. This cannot be undone.'),
+        title: Text(tr('Delete this note?')),
+        content: Text(tr('The audio file and text will both be deleted. This cannot be undone.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -265,7 +265,7 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Details'),
+        title: Text(tr('Details')),
         actions: [
           // 第 23 条：给这条录音打标签
           IconButton(
@@ -284,7 +284,7 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _recording == null
-              ? const Center(child: Text('Note not found'))
+              ? Center(child: Text(tr('Note not found')))
               : _buildBody(_recording!),
     );
   }
@@ -354,8 +354,7 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
             Icon(Icons.schedule, size: 14, color: scheme.outline),
             const SizedBox(width: 4),
             Text(
-              '${RecordingRepository.defaultTitle(r.recordedAt)} · '
-              '${r.durationLabel}',
+              tr('${RecordingRepository.defaultTitle(r.recordedAt)} · ${r.durationLabel}'),
               style: TextStyle(fontSize: 12, color: scheme.outline),
             ),
             const SizedBox(width: 10),
@@ -369,7 +368,7 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
 
         Row(
           children: [
-            const _SectionLabel('Transcript'),
+            _SectionLabel(tr('Transcript')),
             const Spacer(),
             // 第 26 条：导出放在「转录稿」右边、「编辑」左边
             // （用户在缺陷表里要求：转发模块删掉，只留导出和编辑）
@@ -485,14 +484,14 @@ class _RecordingDetailPageState extends State<RecordingDetailPage> {
     if (!mounted) return;
     setState(() => _recording = updated);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Saved')),
+      SnackBar(content: Text(tr('Saved'))),
     );
   }
 
   void _retryHint() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Retry transcription is coming in the next version; the audio is saved safely.'),
+      SnackBar(
+        content: Text(tr('Retry transcription is coming in the next version; the audio is saved safely.')),
       ),
     );
   }
@@ -641,12 +640,12 @@ class _EmptyTranscription extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          failed ? 'No text recognized' : 'Not transcribed yet',
+          failed ? tr('No text recognized') : tr('Not transcribed yet'),
           style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
         Text(
-          'Audio is saved safely and will not be lost.',
+          tr('Audio is saved safely and will not be lost.'),
           style: TextStyle(fontSize: 12, color: scheme.outline),
         ),
         const SizedBox(height: 14),
@@ -654,13 +653,13 @@ class _EmptyTranscription extends StatelessWidget {
         FilledButton.tonalIcon(
           onPressed: onManualEdit,
           icon: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Type manually'),
+          label: Text(tr('Type manually')),
         ),
         if (failed) ...[
           const SizedBox(height: 6),
           TextButton(
             onPressed: onRetry,
-            child: const Text('Retry transcription', style: TextStyle(fontSize: 13)),
+            child: Text(tr('Retry transcription'), style: TextStyle(fontSize: 13)),
           ),
         ],
       ],
@@ -812,7 +811,7 @@ class _SummarySectionState extends State<_SummarySection> {
     });
     if (added > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$added added to To-dos')),
+        SnackBar(content: Text(trArgs('{0} added to To-dos', [added]))),
       );
     }
   }
@@ -837,8 +836,8 @@ class _SummarySectionState extends State<_SummarySection> {
             children: [
               const Icon(Icons.checklist_rounded, size: 17, color: green),
               const SizedBox(width: 6),
-              const Text(
-                'To-dos',
+              Text(
+                tr('To-dos'),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -847,7 +846,7 @@ class _SummarySectionState extends State<_SummarySection> {
               ),
               const Spacer(),
               Text(
-                '$picked of ${_todoDrafts.length} picked',
+                trArgs('{0} of {1} picked', [picked, _todoDrafts.length]),
                 style: TextStyle(fontSize: 11, color: scheme.outline),
               ),
             ],
@@ -925,8 +924,8 @@ class _SummarySectionState extends State<_SummarySection> {
                 ),
                 child: Text(
                   _todoSelected.length == _todoDrafts.length
-                      ? 'Clear'
-                      : 'Select all',
+                      ? tr('Clear')
+                      : tr('Select all'),
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -941,7 +940,7 @@ class _SummarySectionState extends State<_SummarySection> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   textStyle: const TextStyle(fontSize: 12.5),
                 ),
-                child: Text(_addingTodos ? 'Adding…' : 'Add to To-dos'),
+                child: Text(_addingTodos ? tr('Adding…') : tr('Add to To-dos')),
               ),
             ],
           ),
@@ -957,7 +956,7 @@ class _SummarySectionState extends State<_SummarySection> {
         const Icon(Icons.check_circle_outline, size: 16, color: Color(0xFF1F6F52)),
         const SizedBox(width: 6),
         Text(
-          '$_todoAddedCount added to To-dos',
+          trArgs('{0} added to To-dos', [_todoAddedCount]),
           style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
         ),
         TextButton(
@@ -968,7 +967,7 @@ class _SummarySectionState extends State<_SummarySection> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             minimumSize: const Size(0, 30),
           ),
-          child: const Text('View', style: TextStyle(fontSize: 12)),
+          child: Text(tr('View'), style: TextStyle(fontSize: 12)),
         ),
       ],
     );
@@ -1016,7 +1015,7 @@ class _SummarySectionState extends State<_SummarySection> {
           color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: const Column(
+        child: Column(
           children: [
             SizedBox(
               width: 22,
@@ -1024,7 +1023,7 @@ class _SummarySectionState extends State<_SummarySection> {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             SizedBox(height: 10),
-            Text('Extracting key points…', style: TextStyle(fontSize: 13)),
+            Text(tr('Extracting key points…'), style: TextStyle(fontSize: 13)),
           ],
         ),
       );
@@ -1070,7 +1069,7 @@ class _SummarySectionState extends State<_SummarySection> {
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Text(
-                  'Unlock with subscription',
+                  tr('Unlock with subscription'),
                   style: TextStyle(fontSize: 11, color: scheme.primary),
                 ),
               ),

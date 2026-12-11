@@ -151,7 +151,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Brain'),
+        title: Text(tr('AI Brain')),
         actions: [
           // 第 22 条：查看问过的历史
           IconButton(
@@ -170,9 +170,9 @@ class _AiBrainPageState extends State<AiBrainPage> {
               child: Text(
                 _canUse
                     ? (_askRemaining == null
-                        ? 'Syncing…'
-                        : '$_askRemaining left this week')
-                    : 'Not subscribed',
+                        ? tr('Syncing…')
+                        : trArgs('{0} left this week', [_askRemaining]))
+                    : tr('Not subscribed'),
                 style: TextStyle(
                   fontSize: 12,
                   color: _canUse ? scheme.onSurfaceVariant : scheme.error,
@@ -231,7 +231,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
               child: Row(
                 children: [
                   Text(
-                    'Asked',
+                    tr('Asked'),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -286,7 +286,7 @@ class _AiBrainPageState extends State<AiBrainPage> {
           Row(
             children: [
               Text(
-                'Sources',
+                tr('Sources'),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -414,7 +414,7 @@ class _ThinkingIndicator extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Text(
-          'Searching your notes…',
+          tr('Searching your notes…'),
           style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
         ),
       ],
@@ -513,7 +513,7 @@ class _SourceTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     // 原句
                     Text(
-                      'Quote: "${source.quote}"',
+                      trArgs('Quote: “{0}”', [source.quote]),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -524,7 +524,7 @@ class _SourceTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Open full text ›',
+                      tr('Open full text ›'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -556,12 +556,12 @@ class _EmptyHint extends StatelessWidget {
               size: 56, color: scheme.outlineVariant),
           const SizedBox(height: 16),
           Text(
-            'Ask anything about your notes',
+            tr('Ask anything about your notes'),
             style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 6),
           Text(
-            'Answers cite sources you can open',
+            tr('Answers cite sources you can open'),
             style: TextStyle(fontSize: 13, color: scheme.outline),
           ),
         ],
@@ -589,13 +589,13 @@ class _SubscribeBanner extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'AI features require a subscription',
+                tr('AI features require a subscription'),
                 style: TextStyle(
                     fontSize: 13, color: scheme.onPrimaryContainer),
               ),
             ),
             Text(
-              'OK',
+              tr('OK'),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,

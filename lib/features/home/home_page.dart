@@ -145,12 +145,12 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Language',
+                    tr('Language'),
                     style:
                         TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
@@ -160,7 +160,7 @@ class _HomePageState extends State<HomePage> {
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    _langTile(ctx, AppLang.system, cur, 'Follow system'),
+                    _langTile(ctx, AppLang.system, cur, tr('Follow system')),
                     for (final l in AppLang.values)
                       if (l != AppLang.system)
                         _langTile(ctx, l, cur, l.nativeName),
@@ -315,16 +315,16 @@ class _HomePageState extends State<HomePage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this note?'),
-        content: const Text('The audio file and text will both be deleted. This cannot be undone.'),
+        title: Text(tr('Delete this note?')),
+        content: Text(tr('The audio file and text will both be deleted. This cannot be undone.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -407,7 +407,7 @@ class _HomePageState extends State<HomePage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: const Text('All'),
+                    label: Text(tr('All')),
                     selected: _activeTag == null,
                     visualDensity: VisualDensity.compact,
                     onSelected: (_) => setState(() => _activeTag = null),
@@ -507,8 +507,8 @@ class _HomePageState extends State<HomePage> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'RECENT',
+                              Text(
+                                tr('RECENT'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -517,8 +517,9 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               ),
                               Text(
-                                '${items.length} '
-                                '${tr(items.length == 1 ? "RECORDING" : "RECORDINGS")}',
+                                items.length == 1
+                                    ? trArgs('{0} RECORDING', [items.length])
+                                    : trArgs('{0} RECORDINGS', [items.length]),
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -751,8 +752,8 @@ class _HomePageState extends State<HomePage> {
                             border:
                                 Border.all(color: const Color(0xFFE3C97E)),
                           ),
-                          child: const Text(
-                            'Subscribe',
+                          child: Text(
+                            tr('Subscribe'),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -771,7 +772,7 @@ class _HomePageState extends State<HomePage> {
 
           // Ask AI 单独占一行（绿底白字，整行通栏）
           _EntryTile(
-            label: 'Ask AI',
+            label: tr('Ask AI'),
             icon: Icons.auto_awesome,
             colors: const [_green, Color(0xFF2C8A68)],
             filled: true,
@@ -787,7 +788,7 @@ class _HomePageState extends State<HomePage> {
             children: [
               Expanded(
                 child: _EntryTile(
-                  label: 'To-dos',
+                  label: tr('To-dos'),
                   icon: Icons.checklist_rounded,
                   colors: const [Color(0xFF2E8B66), Color(0xFF5FBF90)],
                   showChevron: true,
@@ -799,7 +800,7 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(width: 8),
               Expanded(
                 child: _EntryTile(
-                  label: 'Diary',
+                  label: tr('Diary'),
                   icon: Icons.auto_stories_rounded,
                   colors: const [Color(0xFFD9A13B), Color(0xFFF2C96B)],
                   showChevron: true,
@@ -881,8 +882,8 @@ class _MicButton extends StatelessWidget {
           ),
           if (speechMode) ...[
             const SizedBox(height: 6),
-            const Text(
-              'Hold to talk',
+            Text(
+              tr('Hold to talk'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -939,12 +940,12 @@ class _RecordingCard extends StatelessWidget {
           color: _red.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(18),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.delete_outline, size: 18, color: _red),
             SizedBox(width: 6),
             Text(
-              'Delete',
+              tr('Delete'),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -1001,14 +1002,14 @@ class _RecordingCard extends StatelessWidget {
                                   border: Border.all(
                                       color: const Color(0xFFD8D3C7)),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.add,
                                         size: 11, color: _muted),
                                     SizedBox(width: 2),
                                     Text(
-                                      'Tags',
+                                      tr('Tags'),
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: _muted,
@@ -1112,7 +1113,7 @@ class _RecordingCard extends StatelessWidget {
     String hhmm() {
       final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
       final m = t.minute.toString().padLeft(2, '0');
-      final ap = t.hour < 12 ? 'AM' : 'PM';
+      final ap = t.hour < 12 ? tr('AM') : tr('PM');
       return '$h:$m $ap';
     }
 
@@ -1122,7 +1123,7 @@ class _RecordingCard extends StatelessWidget {
       tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'),
       tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')
     ];
-    return '${months[t.month - 1]} ${t.day} ${hhmm()}';
+    return trArgs('{0} {1} {2}', [months[t.month - 1], '${t.day}', hhmm()]);
   }
 }
 
@@ -1139,22 +1140,22 @@ class _StatusChip extends StatelessWidget {
 
     switch (status) {
       case TranscribeStatus.done:
-        label = 'Transcribed';
+        label = tr('Transcribed');
         bg = const Color(0xFFDCEAE4);
         fg = _green;
         icon = Icons.check;
       case TranscribeStatus.running:
-        label = 'Transcribing…';
+        label = tr('Transcribing…');
         bg = const Color(0xFFF6E7D2);
         fg = const Color(0xFF9A6B2E);
         icon = null;
       case TranscribeStatus.pending:
-        label = 'Pending';
+        label = tr('Pending');
         bg = const Color(0xFFEDEAE2);
         fg = _muted;
         icon = null;
       case TranscribeStatus.failed:
-        label = 'No speech found';
+        label = tr('No speech found');
         bg = const Color(0xFFEDEAE2);
         fg = _muted;
         icon = null;
@@ -1207,7 +1208,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            searching ? 'No matching recordings' : 'Nothing here yet',
+            searching ? tr('No matching recordings') : tr('Nothing here yet'),
             style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w600,
@@ -1217,8 +1218,8 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             searching
-                ? 'Try a different word'
-                : 'Tap the button and start talking.\nIt becomes text automatically.',
+                ? tr('Try a different word')
+                : tr('Tap the button and start talking.\nIt becomes text automatically.'),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 14,
@@ -1231,7 +1232,7 @@ class _EmptyState extends StatelessWidget {
             TextButton.icon(
               onPressed: onRecord,
               icon: const Icon(Icons.mic, size: 18),
-              label: const Text('Start recording'),
+              label: Text(tr('Start recording')),
               style: TextButton.styleFrom(foregroundColor: _red),
             ),
           ],
@@ -1352,7 +1353,7 @@ class _QuotaBadge extends StatefulWidget {
 }
 
 class _QuotaBadgeState extends State<_QuotaBadge> {
-  String _text = 'syncing…';
+  String _text = tr('syncing…');
   bool _loading = true;
 
   @override

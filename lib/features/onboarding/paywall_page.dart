@@ -76,7 +76,7 @@ class _PaywallPageState extends State<PaywallPage> {
       await _iap.loadProducts();
       if (!mounted) return;
       if (_iap.product(_selected) == null) {
-        _snack('Price is still loading. Please try again in a moment.');
+        _snack(tr('Price is still loading. Please try again in a moment.'));
         return;
       }
     }
@@ -109,7 +109,7 @@ class _PaywallPageState extends State<PaywallPage> {
     if (done) {
       widget.onDone();
     } else {
-      _snack(err ?? 'No active subscription found for this Apple ID.');
+      _snack(err ?? tr('No active subscription found for this Apple ID.'));
     }
   }
 
@@ -128,12 +128,12 @@ class _PaywallPageState extends State<PaywallPage> {
       return GestureDetector(
         onTap: _retryPrices,
         behavior: HitTestBehavior.opaque,
-        child: const Column(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Loading price…',
+              tr('Loading price…'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -141,7 +141,7 @@ class _PaywallPageState extends State<PaywallPage> {
               ),
             ),
             Text(
-              'tap to retry',
+              tr('tap to retry'),
               style: TextStyle(fontSize: 9, color: Color(0xFF9C968A)),
             ),
           ],
@@ -163,8 +163,8 @@ class _PaywallPageState extends State<PaywallPage> {
             color: Color(0xFF16241F),
           ),
         ),
-        const Text(
-          'per week',
+        Text(
+          tr('per week'),
           style: TextStyle(
             fontSize: 9,
             fontWeight: FontWeight.w600,
@@ -177,7 +177,7 @@ class _PaywallPageState extends State<PaywallPage> {
 
   void _retryPrices() {
     _iap.loadProducts();
-    _snack('Checking the App Store for prices…');
+    _snack(tr('Checking the App Store for prices…'));
   }
 
   String _legalLine() {
@@ -185,20 +185,21 @@ class _PaywallPageState extends State<PaywallPage> {
         ? _iap.price(PlanId.annual)
         : _iap.price(PlanId.weekly);
     if (price == null) {
-      return 'Price is loading from the App Store. '
-          'Tap the price above to retry.';
+      return tr('Price is loading from the App Store. Tap the price above to retry.');
     }
     final trial = _iap.trialDays(_selected);
     final per = _selected == PlanId.annual ? 'year' : 'week';
     final renew = _selected == PlanId.annual ? 'yearly' : 'weekly';
     final head = trial == null
-        ? 'Subscription: $price per $per.'
-        : 'Free trial, then $price per $per.';
-    return '$head Auto-renews $renew unless cancelled at least 24 hours '
-        'before it ends. ${trial == null ? '' : 'The free trial is a '
-            'one-time offer for new subscribers. '}Cancel or change your '
-        'plan in Settings → Apple Account → Subscriptions; refunds are '
-        'handled by Apple.';
+        ? trArgs('Subscription: {0} per {1}.', [price, tr(per)])
+        : trArgs('Free trial, then {0} per {1}.', [price, tr(per)]);
+    final trialNote = trial == null
+        ? ''
+        : tr('The free trial is a one-time offer for new subscribers. ');
+    return trArgs(
+      tr('{0} Auto-renews {1} unless cancelled at least 24 hours before it ends. {2}Cancel or change your plan in Settings → Apple Account → Subscriptions; refunds are handled by Apple.'),
+      [head, tr(renew), trialNote],
+    );
   }
 
   @override
@@ -345,7 +346,7 @@ class _PaywallPageState extends State<PaywallPage> {
           ),
           const SizedBox(height: 17),
           Text(
-            widget.headline ?? (_trialDays != null ? 'FREE' : 'Voicebrain Pro'),
+            widget.headline ?? (_trialDays != null ? 'FREE' : tr('Voicebrain Pro')),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: widget.headline == null ? 75 : 34,
@@ -365,7 +366,7 @@ class _PaywallPageState extends State<PaywallPage> {
           const SizedBox(height: 7),
           if (widget.subline != null || _trialDays != null)
           Text(
-            widget.subline ?? 'free trial',
+            widget.subline ?? tr('free trial'),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,
@@ -379,12 +380,10 @@ class _PaywallPageState extends State<PaywallPage> {
           // 苹果 3.1.2：免费试用要写清楚谁有资格，否则回头客以为还能白拿 7 天
           // 试用已结束的语境不写这句
           if (widget.headline == null && _trialDays != null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
               child: Text(
-                'This free trial is for new users only. If you have had a '
-                'trial or a subscription before, your plan starts and bills '
-                'right away.',
+                tr('This free trial is for new users only. If you have had a trial or a subscription before, your plan starts and bills right away.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10.5,
@@ -394,8 +393,8 @@ class _PaywallPageState extends State<PaywallPage> {
               ),
             ),
           const SizedBox(height: 20),
-          const Text(
-            'Turn on your\nSecond brain.',
+          Text(
+            tr('Turn on your\nSecond brain.'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 31,
@@ -465,7 +464,7 @@ class _PaywallPageState extends State<PaywallPage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _link('Restore purchase', _restore),
+                  _link(tr('Restore purchase'), _restore),
                   _link('Privacy', _openPrivacy),
                   _link('Terms', _openTerms),
                 ],
@@ -482,9 +481,9 @@ class _PaywallPageState extends State<PaywallPage> {
     final price = _iap.product(id)?.price;
     final subLine = price == null
         ? (id == PlanId.annual
-            ? 'per year'
-            : 'per week')
-        : (id == PlanId.annual ? '$price / year' : '$price / week');
+            ? tr('per year')
+            : tr('per week'))
+        : trArgs('{0} / {1}', [price, tr(id == PlanId.annual ? 'year' : 'week')]);
 
     return GestureDetector(
       onTap: () => setState(() => _selected = id),
@@ -516,7 +515,7 @@ class _PaywallPageState extends State<PaywallPage> {
                           style: TextStyle(fontSize: 15),
                         ),
                         TextSpan(
-                          text: _iap.trialDays(id) != null ? 'free trial' : '',
+                          text: _iap.trialDays(id) != null ? tr('free trial') : '',
                           style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w500,
@@ -528,7 +527,7 @@ class _PaywallPageState extends State<PaywallPage> {
                           style: TextStyle(fontSize: 9),
                         ),
                         TextSpan(
-                          text: 'Cancel anytime',
+                          text: tr('Cancel anytime'),
                           style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w500,
@@ -591,12 +590,12 @@ class _PaywallPageState extends State<PaywallPage> {
     // 以前 Stack 只跟文字一样宽，箭头被摆到文字上，看起来像两个字叠一起
     final trial = _iap.trialDays(_selected);
     final label = _busy
-        ? 'Connecting…'
+        ? tr('Connecting…')
         : (_iap.product(_selected) == null
-            ? 'Loading price…'
+            ? tr('Loading price…')
             : (trial != null
-                ? 'Start free trial'
-                : 'Continue'));
+                ? tr('Start free trial')
+                : tr('Continue')));
     return GestureDetector(
       onTap: _buy,
       behavior: HitTestBehavior.opaque,

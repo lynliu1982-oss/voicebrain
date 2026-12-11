@@ -84,16 +84,16 @@ class _TagManageSheetState extends State<TagManageSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete tag "$t"?'),
-        content: const Text('Only this category is removed. None of your recordings are deleted.'),
+        title: Text(trArgs('Delete tag “{0}”?', [t])),
+        content: Text(tr('Only this category is removed. None of your recordings are deleted.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -128,13 +128,13 @@ class _TagManageSheetState extends State<TagManageSheet> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Manage tags',
+              Text(
+                tr('Manage tags'),
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Add the categories you use; you can delete them anytime.',
+              Text(
+                tr('Add the categories you use; you can delete them anytime.'),
                 style: TextStyle(fontSize: 12, color: _muted),
               ),
               const SizedBox(height: 16),
@@ -156,14 +156,14 @@ class _TagManageSheetState extends State<TagManageSheet> {
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: _add,
-                    child: const Text('Add'),
+                    child: Text(tr('Add')),
                   ),
                 ],
               ),
 
               const SizedBox(height: 18),
-              const Text(
-                'All tags',
+              Text(
+                tr('All tags'),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -178,10 +178,10 @@ class _TagManageSheetState extends State<TagManageSheet> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (_tags.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Text(
-                    'No tags yet',
+                    tr('No tags yet'),
                     style: TextStyle(fontSize: 13, color: _muted),
                   ),
                 )
@@ -199,7 +199,7 @@ class _TagManageSheetState extends State<TagManageSheet> {
                         fontWeight: FontWeight.w600,
                       ),
                       deleteIconColor: _green,
-                      deleteButtonTooltipMessage: 'Delete',
+                      deleteButtonTooltipMessage: tr('Delete'),
                       onDeleted: () => _remove(t),
                     );
                   }).toList(),
@@ -210,7 +210,7 @@ class _TagManageSheetState extends State<TagManageSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(_changed),
-                  child: const Text('Done'),
+                  child: Text(tr('Done')),
                 ),
               ),
             ],
