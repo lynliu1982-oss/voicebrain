@@ -350,4 +350,8 @@ const Map<String, String> jaStrings = <String, String>{
   '{0} / {1}': '{0} / {1}',
   'Place: {0}': '場所：{0}',
   'Set time': '時間を設定',
+  'Pause': '一時停止',
+  'Stop': '停止',
+  'Resume': '再開',
+  'Start recording': '録音開始',
 };

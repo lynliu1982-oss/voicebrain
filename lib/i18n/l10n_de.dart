@@ -488,4 +488,7 @@ const Map<String, String> deStrings = <String, String>{
   'Turn on your\nSecond brain.': 'Zweites Gehirn\neinschalten.',
   '{0} / {1}': '{0} / {1}',
   'Place: {0}': 'Ort: {0}',
+  'Pause': 'Pause',
+  'Stop': 'Stopp',
+  'Resume': 'Fortsetzen',
 };

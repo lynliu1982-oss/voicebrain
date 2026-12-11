@@ -488,4 +488,7 @@ const Map<String, String> ruStrings = <String, String>{
   'Turn on your\nSecond brain.': 'Включите свой\nвторой мозг.',
   '{0} / {1}': '{0} / {1}',
   'Place: {0}': 'Место: {0}',
+  'Pause': 'Пауза',
+  'Stop': 'Стоп',
+  'Resume': 'Продолжить',
 };

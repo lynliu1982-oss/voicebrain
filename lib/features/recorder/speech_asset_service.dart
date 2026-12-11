@@ -13,6 +13,7 @@
 ///   3) 装完才放行录音；已装过的不再重复下载
 library;
 
+import '../../i18n/strings.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -250,7 +251,7 @@ class _AssetDownloadDialogState extends State<_AssetDownloadDialog> {
                   _popped = true;
                   Navigator.of(context).pop(false);
                 },
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               TextButton(
                 onPressed: () => _svc.retry(),

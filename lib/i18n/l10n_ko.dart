@@ -488,4 +488,7 @@ const Map<String, String> koStrings = <String, String>{
   'Turn on your\nSecond brain.': '세컨드 브레인을\n켜세요.',
   '{0} / {1}': '{0} / {1}',
   'Place: {0}': '장소: {0}',
+  'Pause': '일시 정지',
+  'Stop': '중지',
+  'Resume': '계속',
 };

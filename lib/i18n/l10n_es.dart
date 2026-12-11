@@ -487,4 +487,7 @@ const Map<String, String> esStrings = <String, String>{
   'Turn on your\nSecond brain.': 'Activa tu\nsegundo cerebro.',
   '{0} / {1}': '{0} / {1}',
   'Place: {0}': 'Lugar: {0}',
+  'Pause': 'Pausar',
+  'Stop': 'Detener',
+  'Resume': 'Continuar',
 };

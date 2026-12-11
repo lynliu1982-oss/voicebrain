@@ -488,4 +488,7 @@ const Map<String, String> zhStrings = <String, String>{
   'Turn on your\nSecond brain.': '开启你的\n第二大脑。',
   '{0} / {1}': '{0} / {1}',
   'Place: {0}': '地点：{0}',
+  'Pause': '暂停',
+  'Stop': '停止',
+  'Resume': '继续',
 };

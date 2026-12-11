@@ -10,6 +10,7 @@
 /// 录音本身不受影响。
 library;
 
+import '../../i18n/strings.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../i18n/ttext.dart';
 import 'package:just_audio/just_audio.dart' as ja;
@@ -489,7 +490,7 @@ class _RecordingPageState extends State<RecordingPage> {
     switch (state) {
       case RecorderState.idle:
         return _BigButton(
-          label: 'Start recording',
+          label: tr('Start recording'),
           icon: Icons.mic,
           onPressed: _onStart,
         );
@@ -497,12 +498,12 @@ class _RecordingPageState extends State<RecordingPage> {
         // 暂停 / 停止：两个等宽槽位，圆心和文字都严格对齐
         return _TwoButtons(
           left: _ControlSpec(
-            label: 'Pause',
+            label: tr('Pause'),
             icon: Icons.pause_rounded,
             onPressed: _onPause,
           ),
           right: _ControlSpec(
-            label: 'Stop',
+            label: tr('Stop'),
             icon: Icons.stop_rounded,
             onPressed: _onStop,
             filled: true,
@@ -511,12 +512,12 @@ class _RecordingPageState extends State<RecordingPage> {
       case RecorderState.paused:
         return _TwoButtons(
           left: _ControlSpec(
-            label: 'Resume',
+            label: tr('Resume'),
             icon: Icons.play_arrow_rounded,
             onPressed: _onResume,
           ),
           right: _ControlSpec(
-            label: 'Stop',
+            label: tr('Stop'),
             icon: Icons.stop_rounded,
             onPressed: _onStop,
             filled: true,
