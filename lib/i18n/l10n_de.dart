@@ -487,4 +487,5 @@ const Map<String, String> deStrings = <String, String>{
   '{0} Auto-renews {1} unless cancelled at least 24 hours before it ends. {2}Cancel or change your plan in Settings → Apple Account → Subscriptions; refunds are handled by Apple.': '{0} verlängert sich {1}, wenn nicht mindestens 24 Stunden vor Ende gekündigt wird. {2}Kündigen oder ändern unter Einstellungen → Apple Account → Abos; Rückerstattungen erfolgen über Apple.',
   'Turn on your\nSecond brain.': 'Zweites Gehirn\neinschalten.',
   '{0} / {1}': '{0} / {1}',
+  'Place: {0}': 'Ort: {0}',
 };

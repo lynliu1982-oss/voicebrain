@@ -487,4 +487,5 @@ const Map<String, String> zhStrings = <String, String>{
   '{0} Auto-renews {1} unless cancelled at least 24 hours before it ends. {2}Cancel or change your plan in Settings → Apple Account → Subscriptions; refunds are handled by Apple.': '{0} 每{1}自动续订，除非在结束前至少 24 小时取消。{2}可在 设置 → Apple 账户 → 订阅 中取消或更改；退款由 Apple 处理。',
   'Turn on your\nSecond brain.': '开启你的\n第二大脑。',
   '{0} / {1}': '{0} / {1}',
+  'Place: {0}': '地点：{0}',
 };

@@ -361,7 +361,7 @@ class _DiaryCardState extends State<_DiaryCard> {
 
     final label = widget.isToday
         ? trArgs('Today · {0}', [_dayLabel(widget.date)])
-        : trArgs('{0} {1}', [
+        : trArgs('{0} · {1}', [
             e?.dayLabel ?? _dayLabel(widget.date),
             e?.weekdayLabel ?? '',
           ]);

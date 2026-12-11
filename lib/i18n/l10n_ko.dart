@@ -487,4 +487,5 @@ const Map<String, String> koStrings = <String, String>{
   '{0} Auto-renews {1} unless cancelled at least 24 hours before it ends. {2}Cancel or change your plan in Settings → Apple Account → Subscriptions; refunds are handled by Apple.': '{0}은(는) 종료 24시간 전까지 취소하지 않으면 {1}마다 자동 갱신됩니다. {2}설정 → Apple 계정 → 구독에서 취소하거나 변경할 수 있으며 환불은 Apple이 처리합니다.',
   'Turn on your\nSecond brain.': '세컨드 브레인을\n켜세요.',
   '{0} / {1}': '{0} / {1}',
+  'Place: {0}': '장소: {0}',
 };

@@ -487,4 +487,5 @@ const Map<String, String> frStrings = <String, String>{
   '{0} Auto-renews {1} unless cancelled at least 24 hours before it ends. {2}Cancel or change your plan in Settings → Apple Account → Subscriptions; refunds are handled by Apple.': '{0} se renouvelle {1} sauf résiliation au moins 24 h avant la fin. {2}Annulez ou changez d\'offre dans Réglages → Compte Apple → Abonnements ; les remboursements sont gérés par Apple.',
   'Turn on your\nSecond brain.': 'Activez votre\nsecond cerveau.',
   '{0} / {1}': '{0} / {1}',
+  'Place: {0}': 'Lieu : {0}',
 };

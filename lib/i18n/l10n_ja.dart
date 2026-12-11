@@ -348,4 +348,6 @@ const Map<String, String> jaStrings = <String, String>{
   '{0} Auto-renews {1} unless cancelled at least 24 hours before it ends. {2}Cancel or change your plan in Settings → Apple Account → Subscriptions; refunds are handled by Apple.': '{0} は{1}ごとに自動更新されます（終了24時間前までに解約してください）。{2}設定 → Apple アカウント → サブスクリプションで解約・変更できます。返金は Apple が対応します。',
   'Turn on your\nSecond brain.': 'セカンドブレインを\nオンに。',
   '{0} / {1}': '{0} / {1}',
+  'Place: {0}': '場所：{0}',
+  'Set time': '時間を設定',
 };

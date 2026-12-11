@@ -66,7 +66,7 @@ class _TodoPageState extends State<TodoPage> {
       title: item.title,
       notes: item.location.trim().isEmpty
           ? ''
-          : 'Place: ${item.location.trim()}',
+          : trArgs('Place: {0}', [item.location.trim()]),
       start: item.dueAt,
     );
     if (!mounted) return;
