@@ -60,6 +60,25 @@ class _TodoPageState extends State<TodoPage> {
     await _load();
   }
 
+  /// 右滑删除：和首页录音卡片一致，往右滑到底就删
+  Widget _swipeable(TodoItem t, Widget child) {
+    return Dismissible(
+      key: ValueKey('todo-${t.id}'),
+      direction: DismissDirection.startToEnd,
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFC8453B),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+      ),
+      onDismissed: (_) => _remove(t),
+      child: child,
+    );
+  }
+
   /// 用户点「加入日历」：把这一条写进系统日历（默认不写，只有点了才写）
   Future<void> _addToCalendar(TodoItem item) async {
     final result = await SystemCalendar.addTodo(
@@ -172,13 +191,16 @@ class _TodoPageState extends State<TodoPage> {
                     ),
                     const SizedBox(height: 8),
                     for (final t in pending) ...[
-                      _TodoCard(
-                        item: t,
-                        onToggle: () => _toggle(t),
-                        onDelete: () => _remove(t),
-                        onEdit: () => _edit(t),
-                        onAddToCalendar: () => _addToCalendar(t),
-                        inCalendar: _inCalendar.contains(t.id),
+                      _swipeable(
+                        t,
+                        _TodoCard(
+                          item: t,
+                          onToggle: () => _toggle(t),
+                          onDelete: () => _remove(t),
+                          onEdit: () => _edit(t),
+                          onAddToCalendar: () => _addToCalendar(t),
+                          inCalendar: _inCalendar.contains(t.id),
+                        ),
                       ),
                       const SizedBox(height: 10),
                     ],
@@ -191,13 +213,16 @@ class _TodoPageState extends State<TodoPage> {
                       ),
                       const SizedBox(height: 8),
                       for (final t in done) ...[
-                        _TodoCard(
-                          item: t,
-                          onToggle: () => _toggle(t),
-                          onDelete: () => _remove(t),
-                          onEdit: () => _edit(t),
-                          onAddToCalendar: () => _addToCalendar(t),
-                          inCalendar: _inCalendar.contains(t.id),
+                        _swipeable(
+                          t,
+                          _TodoCard(
+                            item: t,
+                            onToggle: () => _toggle(t),
+                            onDelete: () => _remove(t),
+                            onEdit: () => _edit(t),
+                            onAddToCalendar: () => _addToCalendar(t),
+                            inCalendar: _inCalendar.contains(t.id),
+                          ),
                         ),
                         const SizedBox(height: 10),
                       ],
