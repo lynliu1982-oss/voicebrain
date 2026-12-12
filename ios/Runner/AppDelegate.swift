@@ -141,14 +141,29 @@ final class StoreKitBridge {
   /// 空列表且从无交易记录一律算 unknown（本次没答复），避免把新机误判成未付费。
   static func entitlementState() async -> [String: Any] {
     var ids: [String] = []
+    var expiresAt = 0
+    var environment = ""
     for await item in Transaction.currentEntitlements {
       guard case .verified(let tx) = item else { continue }
       guard tx.productType == .autoRenewable else { continue }
       if tx.revocationDate != nil { continue }
       ids.append(tx.productID)
+      if let exp = tx.expirationDate {
+        let ms = Int(exp.timeIntervalSince1970 * 1000)
+        if ms > expiresAt { expiresAt = ms }
+      }
+      if #available(iOS 16.0, *) {
+        environment = tx.environment == .sandbox ? "sandbox" : "production"
+      }
     }
+    var out: [String: Any] = [
+      "ids": ids,
+      "expiresAt": expiresAt,
+      "environment": environment,
+    ]
     if !ids.isEmpty {
-      return ["state": "active", "ids": ids]
+      out["state"] = "active"
+      return out
     }
     var hadHistory = false
     for await item in Transaction.all {
@@ -158,7 +173,8 @@ final class StoreKitBridge {
         break
       }
     }
-    return ["state": hadHistory ? "none" : "unknown", "ids": ids]
+    out["state"] = hadHistory ? "none" : "unknown"
+    return out
   }
 
   /// 当前仍有效的自动续订订阅商品 id

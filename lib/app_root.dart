@@ -5,7 +5,7 @@
 ///   引导页只走一次；之后一律先进主页
 ///   非会员（含试用中）在主页上弹一层可关闭的付费墙，关掉照常用
 ///   会员永不弹
-///   订阅查询放后台，最多等 3 秒，超时按上次结论
+///   订阅查询放后台，最多等 10 秒，超时按上次结论
 library;
 
 import 'dart:async';
@@ -84,10 +84,11 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     try {
       final answer = await IapService.instance
           .refreshEntitlement()
-          .timeout(Duration(seconds: 3));
+          .timeout(const Duration(seconds: 10));
       if (answer != null) isPro = answer;
     } catch (_) {
-      // 超时 / 异常：沿用上次结论，不降级
+      // 超时：沿用上次结论，但记下来，开发者工具里能看到卡在这一步
+      IapService.noteQueryFailure('timeout 10s');
     }
     unawaited(RelayService.instance.fetchQuota());
     if (!mounted) return;
@@ -115,8 +116,11 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     // 回到前台：向苹果补查一次订阅（防中途到期），再跟服务器对一次次数
     await IapService.instance
         .refreshEntitlement()
-        .timeout(Duration(seconds: 3))
-        .catchError((Object _) => null);
+        .timeout(const Duration(seconds: 10))
+        .catchError((Object _) {
+      IapService.noteQueryFailure('timeout 10s');
+      return null;
+    });
     await RelayService.instance.fetchQuota();
     if (!mounted) return;
     if (_paywallOpen) return;

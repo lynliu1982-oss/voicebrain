@@ -51,20 +51,48 @@ class IapService extends ChangeNotifier {
   /// 返回 null = 这次问不到（离线、非 iOS、通道异常），调用方沿用本地记录。
   ///
   /// 这一步不弹苹果登录框，只读 Transaction.currentEntitlements。
+  // ── 最近一次向苹果询问的原始结果（只给开发者工具看，不参与判定）──
+  static String lastAnswer = '';
+  static String lastEnvironment = '';
+  static int lastExpiresAt = 0;
+  static String? lastError;
+  static DateTime? lastCheckAt;
+
+  /// 查询失败（超时 / 通道异常 / 非 iOS）时记一笔，界面能看出卡在哪一步
+  static void noteQueryFailure(String reason) {
+    lastAnswer = 'query failed';
+    lastError = reason;
+    lastCheckAt = DateTime.now();
+    debugPrint('Entitlement query failed: $reason');
+  }
+
   Future<bool?> refreshEntitlement() async {
-    if (kIsWeb || !Platform.isIOS) return null;
+    if (kIsWeb || !Platform.isIOS) {
+      noteQueryFailure('not iOS');
+      return null;
+    }
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final state = await _storeChannel
             .invokeMapMethod<String, dynamic>('entitlementState');
-        if (state == null) return null;
+        if (state == null) {
+          noteQueryFailure('no answer from StoreKit');
+          return null;
+        }
         final value = state['state'] as String?;
+        lastAnswer = value ?? 'null';
+        lastEnvironment = (state['environment'] as String?) ?? '';
+        lastExpiresAt = (state['expiresAt'] as num?)?.toInt() ?? 0;
+        lastCheckAt = DateTime.now();
         if (value == 'active') {
-          await SubscriptionService.instance.setPro(true);
+          lastError = null;
+          await SubscriptionService.instance
+              .setPro(true, expiresAtMs: lastExpiresAt);
           return true;
         }
         if (value == 'none') {
           // 苹果明确说：以前买过，现在没有有效订阅
+          lastError = null;
           await SubscriptionService.instance.setPro(false);
           return false;
         }
@@ -74,9 +102,10 @@ class IapService extends ChangeNotifier {
           await Future<void>.delayed(const Duration(milliseconds: 600));
           continue;
         }
+        lastError = 'unknown（StoreKit 没答复）';
         return null;
       } catch (e) {
-        debugPrint('Entitlement check failed: $e');
+        noteQueryFailure('$e');
         return null;
       }
     }

@@ -54,6 +54,8 @@ class SubscriptionService {
   static const _kFirstLaunch = 'first_launch_at';
   static const _kPro = 'is_pro';
   static const _kQuotaWeek = 'quota_week';
+  /// 上次从苹果拿到的到期时间（显示用，不参与判定）
+  static const _kProExpiry = 'pro_expires_at';
 
   /// 测试用：把每周上限改掉（只在开发者工具里挂入口，仅显示用）
   static const _kAiLimit = 'ai_limit_override';
@@ -298,10 +300,19 @@ class SubscriptionService {
   }
 
   /// 苹果答复「有 / 没有有效订阅」时写入（唯一写入点，见 IapService）
-  Future<void> setPro(bool v) async {
+  Future<void> setPro(bool v, {int? expiresAtMs}) async {
     final p = await _p;
     await p.setBool(_kPro, v);
+    // 到期时间一并存下，只在开发者工具里显示，不参与判定
+    if (v && expiresAtMs != null && expiresAtMs > 0) {
+      await p.setInt(_kProExpiry, expiresAtMs);
+    } else if (!v) {
+      await p.remove(_kProExpiry);
+    }
   }
+
+  /// 上次从苹果拿到的到期时间（毫秒）；没拿到是 null
+  Future<int?> proExpiresAtMs() async => (await _p).getInt(_kProExpiry);
 
   /// 调试用：一键设为订阅用户
   /// 只有带 DEV_TOOLS 打的测试包才生效，上架包里这段被裁掉

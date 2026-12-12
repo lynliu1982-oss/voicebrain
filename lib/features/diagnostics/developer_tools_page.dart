@@ -9,6 +9,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../../i18n/ttext.dart';
 
 import '../../data/device_key_service.dart';
+import '../../data/iap_service.dart';
 import '../../data/subscription_service.dart';
 import 'ai_debug_page.dart';
 import 'android_asr_diagnostics_page.dart';
@@ -85,6 +86,8 @@ class DeveloperToolsPage extends StatelessWidget {
           const _QuotaTester(),
           const SizedBox(height: 12),
           const TrialTesterCard(),
+          const SizedBox(height: 12),
+          const _EntitlementCard(),
           const SizedBox(height: 12),
           Card(
             margin: EdgeInsets.zero,
@@ -443,6 +446,157 @@ class _StatusTesterState extends State<_StatusTester> {
               child: TextButton(
                 onPressed: _registerNow,
                 child: const Text('立即登记'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 订阅判定诊断：把苹果这次怎么答的、环境、到期时间、卡在哪一步都摊开看。
+/// 只在带 DEV_TOOLS 的测试包里出现。
+class _EntitlementCard extends StatefulWidget {
+  const _EntitlementCard();
+
+  @override
+  State<_EntitlementCard> createState() => _EntitlementCardState();
+}
+
+class _EntitlementCardState extends State<_EntitlementCard> {
+  bool _checking = false;
+  String _verdict = '';
+  PlanStatus? _status;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatus();
+  }
+
+  Future<void> _loadStatus() async {
+    final status = await SubscriptionService.instance.status();
+    if (!mounted) return;
+    setState(() => _status = status);
+  }
+
+  static String _two(int v) => v.toString().padLeft(2, '0');
+
+  String _fmtMs(int ms) {
+    if (ms <= 0) return '—';
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    return '${d.year}-${_two(d.month)}-${_two(d.day)} '
+        '${_two(d.hour)}:${_two(d.minute)}';
+  }
+
+  String _fmtAt(DateTime? t) {
+    if (t == null) return '—';
+    return '${_two(t.hour)}:${_two(t.minute)}:${_two(t.second)}';
+  }
+
+  String get _statusLabel => switch (_status) {
+        PlanStatus.pro => '会员',
+        PlanStatus.trial => '试用中',
+        PlanStatus.free => '未订阅',
+        null => '—',
+      };
+
+  String get _envLabel {
+    final env = IapService.lastEnvironment;
+    if (env == 'sandbox') return '沙盒 sandbox';
+    if (env == 'production') return '正式 production';
+    return '—';
+  }
+
+  Future<void> _run() async {
+    setState(() => _checking = true);
+    final answer = await IapService.instance.refreshEntitlement().timeout(
+          const Duration(seconds: 12),
+          onTimeout: () {
+            IapService.noteQueryFailure('timeout 12s');
+            return null;
+          },
+        );
+    final status = await SubscriptionService.instance.status();
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _status = status;
+      _verdict = switch (answer) {
+        true => '苹果：有有效订阅',
+        false => '苹果：没有有效订阅',
+        null => '苹果：这次没答上来',
+      };
+    });
+  }
+
+  Widget _row(BuildContext context, String label, String value) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 84,
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(value, style: const TextStyle(fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.verified_outlined, size: 20, color: scheme.primary),
+                const SizedBox(width: 8),
+                const Text(
+                  '订阅判定（仅测试）',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            _row(context, '本机判定', _statusLabel),
+            _row(
+              context,
+              '苹果答复',
+              IapService.lastAnswer.isEmpty ? '还没查过' : IapService.lastAnswer,
+            ),
+            _row(context, '环境', _envLabel),
+            _row(context, '到期时间', _fmtMs(IapService.lastExpiresAt)),
+            _row(context, '最近查询', _fmtAt(IapService.lastCheckAt)),
+            _row(context, '失败原因', IapService.lastError ?? '无'),
+            if (_verdict.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _verdict,
+                  style: TextStyle(fontSize: 12, color: scheme.primary),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _checking ? null : _run,
+                child: Text(_checking ? '查询中…' : '立即向苹果查一次'),
               ),
             ),
           ],
